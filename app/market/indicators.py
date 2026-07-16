@@ -158,6 +158,52 @@ def rsi_series(candles: Sequence[Candle], period: int = 14) -> list[Decimal | No
     return rsi([c.close for c in candles], period)
 
 
+def true_range(candles: Sequence[Candle]) -> list[Decimal]:
+    """True range per bar (high-low, |high-prev_close|, |low-prev_close|)."""
+    out: list[Decimal] = []
+    prev_close: Decimal | None = None
+    for c in candles:
+        hl = c.high - c.low
+        if prev_close is None:
+            out.append(_q(hl if hl > 0 else Decimal("0")))
+        else:
+            tr = max(hl, abs(c.high - prev_close), abs(c.low - prev_close))
+            out.append(_q(tr))
+        prev_close = c.close
+    return out
+
+
+def atr_series(candles: Sequence[Candle], period: int = 14) -> list[Decimal | None]:
+    """Wilder ATR. First value at index period-1 is SMA of TR; then Wilder smooth."""
+    if period < 1:
+        raise ValueError("ATR period must be >= 1")
+    n = len(candles)
+    out: list[Decimal | None] = [None] * n
+    if n < period:
+        return out
+    trs = true_range(candles)
+    seed = sum(trs[:period], Decimal("0")) / Decimal(period)
+    out[period - 1] = _q(seed)
+    prev = seed
+    for i in range(period, n):
+        prev = (prev * (period - 1) + trs[i]) / Decimal(period)
+        out[i] = _q(prev)
+    return out
+
+
+def atr_percent(candles: Sequence[Candle], period: int = 14) -> Decimal | None:
+    """Latest ATR / close (0..). None if warm-up incomplete or price <= 0."""
+    closed = [c for c in candles if c.is_closed]
+    if len(closed) < period:
+        return None
+    atrs = atr_series(closed, period)
+    last = atrs[-1]
+    price = closed[-1].close
+    if last is None or price <= 0:
+        return None
+    return _q(last / price)
+
+
 def sma_series(candles: Sequence[Candle], period: int) -> list[Decimal | None]:
     """SMA of candle volumes (or closes — pass via volume property)."""
     return sma([c.volume for c in candles], period)

@@ -191,6 +191,23 @@ class Settings(BaseSettings):
         le=500,
         description="Paper exit after N bars if still open (0=off).",
     )
+    bot_atr_period: int = Field(default=14, ge=2, le=100)
+    bot_atr_sizing: bool = Field(
+        default=True,
+        description="Scale position size inversely with ATR% (cap at max_position_percent).",
+    )
+    bot_atr_ref_percent: Decimal = Field(
+        default=Decimal("0.015"),
+        description="Reference ATR/price for full size (higher vol → smaller size).",
+    )
+    bot_chop_atr_max: Decimal = Field(
+        default=Decimal("0.004"),
+        description="If ATR% below this AND EMA sep tight → chop (skip pair).",
+    )
+    bot_chop_sep_max: Decimal = Field(
+        default=Decimal("0.0008"),
+        description="EMA separation threshold for chop filter.",
+    )
 
     # Optional Telegram
     telegram_enabled: bool = False
@@ -208,6 +225,9 @@ class Settings(BaseSettings):
         "bot_rsi_buy_max",
         "bot_rsi_sell_min",
         "bot_min_sep_percent",
+        "bot_atr_ref_percent",
+        "bot_chop_atr_max",
+        "bot_chop_sep_max",
         mode="before",
     )
     @classmethod

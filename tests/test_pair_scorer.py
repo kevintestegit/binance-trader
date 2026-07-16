@@ -90,6 +90,36 @@ def test_score_pair_selective_rejects_negative_micro(monkeypatch):
     assert "micro_bt" in ps.reason
 
 
+def test_chop_rejects_pair(monkeypatch):
+    settings = Settings(
+        trading_enabled=True,
+        bot_require_positive_micro_bt=False,
+        bot_min_pick_score=10.0,
+        bot_ema_fast=3,
+        bot_ema_slow=5,
+        bot_chop_atr_max=Decimal("0.05"),
+        bot_chop_sep_max=Decimal("0.05"),
+    )
+    monkeypatch.setattr(
+        "app.services.pair_scorer.micro_backtest_return_pct",
+        lambda *a, **k: Decimal("5"),
+    )
+    monkeypatch.setattr(
+        "app.services.pair_scorer._is_chop",
+        lambda *a, **k: (True, "chop test"),
+    )
+    candles = [_candle(i, str(100 + i)) for i in range(40)]
+    ps = score_pair(
+        "BTCUSDT",
+        candles,
+        settings=settings,
+        quote_volume_24h=Decimal("1e9"),
+        max_quote_volume=Decimal("1e9"),
+    )
+    assert ps.eligible is False
+    assert "chop" in ps.reason
+
+
 def test_score_pair_selective_accepts_positive_micro(monkeypatch):
     settings = Settings(
         trading_enabled=True,

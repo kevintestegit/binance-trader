@@ -16,7 +16,7 @@ from app.config.logging import get_logger
 from app.config.settings import Settings, get_settings
 from app.domain.candles import Candle
 from app.exchange.binance_rest import BinancePublicClient
-from app.market.indicators import ema_series
+from app.market.indicators import atr_percent, ema_series
 from app.market.universe import top_usdt_by_volume
 from app.strategies.ema_cross import EmaCrossStrategy
 
@@ -140,6 +140,28 @@ def micro_backtest_return_pct(
         return _ZERO
 
 
+def _is_chop(candles: Sequence[Candle], settings: Settings) -> tuple[bool, str]:
+    """True when ATR% low and EMA separation tight (sideways / no edge)."""
+    closed = [c for c in candles if c.is_closed]
+    atr_p = int(getattr(settings, "bot_atr_period", 14))
+    atr_pct = atr_percent(closed, atr_p)
+    if atr_pct is None:
+        return False, ""
+    chop_atr = getattr(settings, "bot_chop_atr_max", Decimal("0.004"))
+    chop_sep = getattr(settings, "bot_chop_sep_max", Decimal("0.0008"))
+    fast = int(settings.bot_ema_fast)
+    slow = int(settings.bot_ema_slow)
+    f = ema_series(closed, fast)
+    s = ema_series(closed, slow)
+    fi, si = f[-1], s[-1]
+    if fi is None or si is None or closed[-1].close <= 0:
+        return False, ""
+    sep = abs(fi - si) / closed[-1].close
+    if atr_pct < chop_atr and sep < chop_sep:
+        return True, f"chop atr%={atr_pct} sep={sep}"
+    return False, ""
+
+
 def score_pair(
     symbol: str,
     candles: Sequence[Candle],
@@ -157,19 +179,23 @@ def score_pair(
     liq = _liquidity_score([quote_volume_24h], max_quote_volume)
 
     # Weights: micro 0.35, trend 0.30, cross 0.20, liq 0.15
-    # micro: map return_pct to 0..1 (clamp ±10% → 0..1 around 0.5)
     micro_f = float(micro)
-    micro_n = max(0.0, min(1.0, 0.5 + micro_f / 20.0))  # +10% → 1.0, -10% → 0
+    micro_n = max(0.0, min(1.0, 0.5 + micro_f / 20.0))
     composite = 100.0 * (0.35 * micro_n + 0.30 * trend + 0.20 * cross + 0.15 * liq)
 
     require_pos = bool(getattr(settings, "bot_require_positive_micro_bt", True))
     min_score = float(getattr(settings, "bot_min_pick_score", 55.0))
     eligible = composite >= min_score
     reasons: list[str] = []
+    chop, chop_reason = _is_chop(candles, settings)
+    if chop:
+        eligible = False
+        reasons.append(chop_reason)
+        composite = min(composite, min_score - 1.0)
     if require_pos and micro <= 0:
         eligible = False
         reasons.append(f"micro_bt={micro}% <= 0 (selective)")
-    if composite < min_score:
+    if composite < min_score and not chop:
         reasons.append(f"score={composite:.1f} < min={min_score}")
     if eligible:
         reasons.append("eligible")
@@ -182,7 +208,7 @@ def score_pair(
         trend_align=trend,
         cross_fresh=cross,
         liquidity=liq,
-        reason="; ".join(reasons),
+        reason="; ".join(reasons) if reasons else "scored",
         quote_volume_24h=str(quote_volume_24h),
     )
 

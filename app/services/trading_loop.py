@@ -20,6 +20,7 @@ from app.domain.signals import SignalAction, SignalStrength
 from app.exchange.binance_rest import BinancePublicClient
 from app.execution.factory import broker_name, get_active_broker
 from app.market.collector import CandleCollector
+from app.market.indicators import atr_percent
 from app.market.repository import CandleRepository
 from app.notifications.telegram import TelegramNotifier
 from app.risk.kill_switch import get_kill_switch
@@ -867,6 +868,10 @@ class TradingLoop:
 
                 if actionable:
                     steps.append("Sinal acionável — consultando risk manager…")
+                    atr_p = atr_percent(
+                        candles,
+                        int(getattr(settings, "bot_atr_period", 14)),
+                    )
                     decision = risk.evaluate(
                         signal,
                         candle=ref_candle,
@@ -874,6 +879,7 @@ class TradingLoop:
                         quote_balance=balance,
                         open_positions=positions,
                         daily_pnl=daily,
+                        atr_percent=atr_p,
                     )
                     decision_info = decision.to_dict()
                     self._last_status["last_decision"] = decision_info

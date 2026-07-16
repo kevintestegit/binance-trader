@@ -148,7 +148,10 @@ def test_hold_rejected() -> None:
 
 
 def test_position_sizing() -> None:
-    rm = RiskManager(settings=_settings(), kill_switch=KillSwitch())
+    rm = RiskManager(
+        settings=_settings(bot_atr_sizing=False),
+        kill_switch=KillSwitch(),
+    )
     result = rm.evaluate(
         _buy_signal(Decimal("100")),
         candle=_candle(Decimal("100")),
@@ -162,6 +165,29 @@ def test_position_sizing() -> None:
     assert result.quantity == Decimal("10.00000000")
     assert result.stop_loss_price == Decimal("98.00000000")
     assert result.take_profit_price == Decimal("104.00000000")
+
+
+def test_atr_sizing_reduces_high_vol() -> None:
+    rm = RiskManager(
+        settings=_settings(
+            bot_atr_sizing=True,
+            bot_atr_ref_percent=Decimal("0.015"),
+            max_position_percent=Decimal("0.10"),
+        ),
+        kill_switch=KillSwitch(),
+    )
+    # ATR 3% vs ref 1.5% → scale 0.5 → 5% of equity → qty 5
+    result = rm.evaluate(
+        _buy_signal(Decimal("100")),
+        candle=_candle(Decimal("100")),
+        equity=Decimal("10000"),
+        quote_balance=Decimal("10000"),
+        open_positions=[],
+        daily_pnl=Decimal("0"),
+        atr_percent=Decimal("0.03"),
+    )
+    assert result.approved
+    assert result.quantity == Decimal("5.00000000")
 
 
 def test_daily_loss_limit() -> None:
@@ -181,9 +207,7 @@ def test_daily_loss_limit() -> None:
 
 def test_no_martingale() -> None:
     rm = RiskManager(settings=_settings(), kill_switch=KillSwitch())
-    open_pos = [
-        Position(symbol="BTCUSDT", quantity=Decimal("1"), entry_price=Decimal("100"))
-    ]
+    open_pos = [Position(symbol="BTCUSDT", quantity=Decimal("1"), entry_price=Decimal("100"))]
     result = rm.evaluate(
         _buy_signal(),
         candle=_candle(),

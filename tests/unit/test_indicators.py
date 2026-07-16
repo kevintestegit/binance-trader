@@ -35,6 +35,37 @@ def test_ema_rejects_float() -> None:
         ema([1.5, 2.0], period=2)  # type: ignore[list-item]
 
 
+def test_atr_percent_positive_on_trending_bars() -> None:
+    from datetime import datetime, timedelta, timezone
+
+    from app.domain.candles import Candle, Timeframe
+    from app.market.indicators import atr_percent
+
+    t0 = datetime(2024, 1, 1, tzinfo=timezone.utc)
+    candles = []
+    for i in range(30):
+        c = Decimal(str(100 + i))
+        candles.append(
+            Candle(
+                symbol="BTCUSDT",
+                interval=Timeframe.H1,
+                open_time=t0 + timedelta(hours=i),
+                close_time=t0 + timedelta(hours=i + 1) - timedelta(milliseconds=1),
+                open=c,
+                high=c + Decimal("2"),
+                low=c - Decimal("2"),
+                close=c,
+                volume=Decimal("10"),
+                quote_volume=Decimal("1000"),
+                trades=5,
+                is_closed=True,
+            )
+        )
+    ap = atr_percent(candles, 14)
+    assert ap is not None
+    assert ap > 0
+
+
 def test_ema_series_uses_close() -> None:
     base = datetime(2024, 1, 1, tzinfo=timezone.utc)
     candles = []

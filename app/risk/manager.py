@@ -48,6 +48,7 @@ class RiskManager:
         daily_pnl: Decimal,
         orders_last_hour: int = 0,
         now: datetime | None = None,
+        atr_percent: Decimal | None = None,
     ) -> RiskDecision:
         """Evaluate a signal under the mandatory rule order.
 
@@ -108,7 +109,7 @@ class RiskManager:
                 )
             if getattr(self.settings, "live_trading_ack", "") != "I_UNDERSTAND_RISK":
                 return RiskDecision.reject(
-                    reason='Live mode requires LIVE_TRADING_ACK=I_UNDERSTAND_RISK',
+                    reason="Live mode requires LIVE_TRADING_ACK=I_UNDERSTAND_RISK",
                     rule_violated="live_ack_missing",
                 )
             if not self.settings.trading_enabled:
@@ -148,10 +149,7 @@ class RiskManager:
         max_age = self.settings.max_candle_age_seconds
         if max_age > 0 and age > max_age:
             return RiskDecision.reject(
-                reason=(
-                    f"Reference candle is too old "
-                    f"({age:.0f}s > max {max_age}s)"
-                ),
+                reason=(f"Reference candle is too old ({age:.0f}s > max {max_age}s)"),
                 rule_violated="candle_stale",
             )
 
@@ -183,15 +181,10 @@ class RiskManager:
                 )
 
         # 7. Daily loss limit
-        max_daily_loss = (equity * self.settings.max_daily_loss_percent).quantize(
-            _PRICE_QUANT
-        )
+        max_daily_loss = (equity * self.settings.max_daily_loss_percent).quantize(_PRICE_QUANT)
         if daily_pnl < 0 and abs(daily_pnl) >= max_daily_loss:
             return RiskDecision.reject(
-                reason=(
-                    f"Daily loss limit reached "
-                    f"(pnl={daily_pnl}, limit={max_daily_loss})"
-                ),
+                reason=(f"Daily loss limit reached (pnl={daily_pnl}, limit={max_daily_loss})"),
                 rule_violated="max_daily_loss",
             )
 
@@ -209,19 +202,17 @@ class RiskManager:
         if signal.action == SignalAction.BUY:
             if any(p.symbol == symbol for p in open_only):
                 return RiskDecision.reject(
-                    reason=(
-                        f"Martingale / average-down forbidden: "
-                        f"already open on {symbol}"
-                    ),
+                    reason=(f"Martingale / average-down forbidden: already open on {symbol}"),
                     rule_violated="no_martingale",
                 )
 
-        # 10. Quantity sizing (Decimal, ROUND_DOWN) + SL/TP
+        # 10. Quantity sizing (Decimal, ROUND_DOWN) + SL/TP (+ optional ATR scale)
         if signal.action == SignalAction.BUY:
             return self._size_buy(
                 price=price,
                 equity=equity,
                 quote_balance=quote_balance,
+                atr_percent=atr_percent,
             )
 
         if signal.action == SignalAction.SELL:
@@ -238,10 +229,20 @@ class RiskManager:
         price: Decimal,
         equity: Decimal,
         quote_balance: Decimal,
+        atr_percent: Decimal | None = None,
     ) -> RiskDecision:
-        max_notional = (equity * self.settings.max_position_percent).quantize(
-            _PRICE_QUANT
-        )
+        pos_pct = self.settings.max_position_percent
+        use_atr = bool(getattr(self.settings, "bot_atr_sizing", True))
+        ref = getattr(self.settings, "bot_atr_ref_percent", None)
+        if use_atr and atr_percent is not None and atr_percent > 0 and ref is not None and ref > 0:
+            scale = ref / atr_percent
+            if scale > 1:
+                scale = Decimal("1")
+            if scale < Decimal("0.25"):
+                scale = Decimal("0.25")
+            pos_pct = (pos_pct * scale).quantize(_PRICE_QUANT)
+
+        max_notional = (equity * pos_pct).quantize(_PRICE_QUANT)
         affordable = min(max_notional, quote_balance)
         if affordable <= 0:
             return RiskDecision.reject(
@@ -258,11 +259,14 @@ class RiskManager:
 
         stop = self.compute_stop_loss(price)
         take = self.compute_take_profit(price)
+        reason = "Risk checks passed"
+        if use_atr and atr_percent is not None and atr_percent > 0:
+            reason = f"Risk checks passed (ATR size pos_pct={pos_pct})"
         return RiskDecision.approve(
             quantity=quantity,
             stop_loss_price=stop,
             take_profit_price=take,
-            reason="Risk checks passed",
+            reason=reason,
         )
 
     def _size_sell(
@@ -355,11 +359,7 @@ class RiskManager:
             daily_pnl=daily_pnl,
             orders_last_hour=orders_last_hour,
         )
-        if (
-            decision.approved
-            and requested_quantity is not None
-            and requested_quantity > 0
-        ):
+        if decision.approved and requested_quantity is not None and requested_quantity > 0:
             if requested_quantity > decision.quantity:
                 return RiskDecision.reject(
                     reason="Requested quantity exceeds risk-adjusted max",
