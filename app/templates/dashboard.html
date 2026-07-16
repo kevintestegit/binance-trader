@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/css/dashboard.css?v=7" />
+  <link rel="stylesheet" href="/static/css/dashboard.css?v=9" />
   <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
@@ -110,6 +110,16 @@
     </aside>
 
     <div class="main">
+      <div class="agent-banner" id="agent-banner">
+        <div class="ab-label">PAR ESCOLHIDO PELO BOT</div>
+        <div class="ab-symbol" id="ab-symbol">—</div>
+        <div class="ab-stats">
+          <span>score <b id="ab-score">—</b></span>
+          <span>micro-BT <b id="ab-micro">—</b></span>
+          <span>status <b id="ab-status">—</b></span>
+        </div>
+        <div class="ab-reason" id="ab-reason"></div>
+      </div>
       <header class="top">
         <div class="pair-row">
           <select id="quote-filter" title="Moeda de cotação">
@@ -363,6 +373,6 @@
       </section>
     </div>
   </div>
-  <script src="/static/js/dashboard.js?v=8"></script>
+  <script src="/static/js/dashboard.js?v=9"></script>
 </body>
 </html>
