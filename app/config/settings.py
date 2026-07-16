@@ -38,9 +38,7 @@ def _decimal_from_str(value: object) -> Decimal:
     if isinstance(value, float):
         # Guard: env should send strings; if a float sneaks in, re-stringify carefully
         # via repr is still lossy — reject float inputs for money.
-        raise TypeError(
-            "float is not allowed for monetary settings; use string or Decimal"
-        )
+        raise TypeError("float is not allowed for monetary settings; use string or Decimal")
     return Decimal(str(value).strip())
 
 
@@ -165,6 +163,34 @@ class Settings(BaseSettings):
         default="MODERATE",
         description="Minimum strength to execute: WEAK|MODERATE|STRONG",
     )
+    # Multi-pair universe (paper): top USDT by 24h volume, score-ranked
+    bot_universe_enabled: bool = Field(
+        default=True,
+        description="If true, agent ranks top USDT pairs and may switch bot_symbol.",
+    )
+    bot_universe_size: int = Field(default=20, ge=3, le=50)
+    bot_universe_quote: str = Field(default="USDT")
+    bot_scan_minutes: int = Field(
+        default=15,
+        ge=1,
+        le=240,
+        description="Minutes between full universe rescans.",
+    )
+    bot_score_bars: int = Field(default=180, ge=80, le=500)
+    bot_min_pick_score: float = Field(
+        default=55.0,
+        description="Minimum composite score (0-100) to adopt a pair.",
+    )
+    bot_require_positive_micro_bt: bool = Field(
+        default=True,
+        description="Selective: only pick pairs with micro-backtest return > 0.",
+    )
+    bot_time_stop_bars: int = Field(
+        default=24,
+        ge=0,
+        le=500,
+        description="Paper exit after N bars if still open (0=off).",
+    )
 
     # Optional Telegram
     telegram_enabled: bool = False
@@ -205,7 +231,7 @@ class Settings(BaseSettings):
                 )
             if self.live_trading_ack != LIVE_ACK_REQUIRED:
                 raise ValueError(
-                    f'EXECUTION_MODE=live requires LIVE_TRADING_ACK={LIVE_ACK_REQUIRED}'
+                    f"EXECUTION_MODE=live requires LIVE_TRADING_ACK={LIVE_ACK_REQUIRED}"
                 )
             host = self._host_from_url(self.binance_live_base_url)
             if "testnet" in host or host not in {
@@ -214,22 +240,16 @@ class Settings(BaseSettings):
                 "api2.binance.com",
                 "api3.binance.com",
             }:
-                raise ValueError(
-                    f"Live base URL host {host!r} is not allowlisted mainnet API."
-                )
+                raise ValueError(f"Live base URL host {host!r} is not allowlisted mainnet API.")
         if self.execution_mode == "testnet":
             host = self._host_from_url(self.binance_testnet_base_url)
-            if host not in ALLOWED_TESTNET_HOSTS and not host.endswith(
-                "testnet.binance.vision"
-            ):
+            if host not in ALLOWED_TESTNET_HOSTS and not host.endswith("testnet.binance.vision"):
                 raise ValueError(
                     f"Testnet base URL host {host!r} is not allowed. "
                     "Use https://testnet.binance.vision only."
                 )
             if "api.binance.com" in self.binance_testnet_base_url.lower():
-                raise ValueError(
-                    "Mainnet api.binance.com cannot be used for testnet execution."
-                )
+                raise ValueError("Mainnet api.binance.com cannot be used for testnet execution.")
         return self
 
     @staticmethod

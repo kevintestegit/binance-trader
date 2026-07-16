@@ -98,3 +98,28 @@ async def agent_metrics() -> dict[str, object]:
         "last_order": st.get("last_order"),
         "real_money": False,
     }
+
+
+@router.get("/universe")
+async def agent_universe(
+    settings: SettingsDep,
+    force: bool = Query(default=False),
+) -> dict[str, object]:
+    """Rank top USDT pairs (volume) and selective pick (micro-BT > 0)."""
+    loop = get_trading_loop()
+    ranking = await loop.rescan_universe(force=force)
+    return {
+        "ok": True,
+        "real_money": False,
+        "universe_enabled": bool(getattr(settings, "bot_universe_enabled", True)),
+        "universe_size": int(getattr(settings, "bot_universe_size", 20)),
+        "require_positive_micro_bt": bool(getattr(settings, "bot_require_positive_micro_bt", True)),
+        "min_pick_score": float(getattr(settings, "bot_min_pick_score", 55.0)),
+        "selected_symbol": settings.bot_symbol,
+        "picked": loop.status().get("picked"),
+        "ranking": ranking,
+        "disclaimer": (
+            "Score is a heuristic on past bars — not a guarantee of profit. "
+            "Paper only until live is explicitly armed."
+        ),
+    }

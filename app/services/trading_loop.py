@@ -24,6 +24,7 @@ from app.market.repository import CandleRepository
 from app.notifications.telegram import TelegramNotifier
 from app.risk.kill_switch import get_kill_switch
 from app.risk.manager import RiskManager
+from app.services.pair_scorer import pick_best, rank_universe
 from app.storage.database import async_session_factory
 from app.storage.models import RiskEventModel, SignalModel
 from app.strategies.ema_cross import EmaCrossStrategy
@@ -92,6 +93,11 @@ class TradingLoop:
         self._last_action_bar_key: str | None = None
         self._notifier = TelegramNotifier.from_settings(self.settings)
         self.kill_switch = get_kill_switch()
+        # Multi-pair universe ranking (paper)
+        self._last_scan_ts: float = 0.0
+        self._universe_ranking: list[dict[str, Any]] = []
+        self._picked: dict[str, Any] | None = None
+        self._bars_in_position: int = 0
 
     def _build_strategy(self) -> EmaCrossStrategy:
         s = self.settings
@@ -115,9 +121,7 @@ class TradingLoop:
             return SignalStrength.MODERATE
 
     def _strength_ok(self, strength: SignalStrength) -> bool:
-        return _STRENGTH_RANK.get(strength, 0) >= _STRENGTH_RANK.get(
-            self._min_strength(), 2
-        )
+        return _STRENGTH_RANK.get(strength, 0) >= _STRENGTH_RANK.get(self._min_strength(), 2)
 
     @property
     def is_running(self) -> bool:
@@ -246,8 +250,11 @@ class TradingLoop:
                 "tp": str(self.settings.take_profit_percent),
             },
             "thinking": self._current_thinking,
-            "performance": self._last_status.get("performance")
-            or self.performance_snapshot(),
+            "performance": self._last_status.get("performance") or self.performance_snapshot(),
+            "universe_enabled": bool(getattr(self.settings, "bot_universe_enabled", True)),
+            "selected_symbol": self.settings.bot_symbol,
+            "picked": self._picked,
+            "universe_top": self._universe_ranking[:10],
         }
 
     async def _capture_session_start(self) -> None:
@@ -303,7 +310,9 @@ class TradingLoop:
                         "LIVE_TRADING_ACK=I_UNDERSTAND_RISK and live API keys."
                     ),
                 }
-            key = getattr(self.settings, "binance_live_api_key", "") or self.settings.binance_api_key
+            key = (
+                getattr(self.settings, "binance_live_api_key", "") or self.settings.binance_api_key
+            )
             secret = (
                 getattr(self.settings, "binance_live_api_secret", "")
                 or self.settings.binance_api_secret
@@ -385,6 +394,101 @@ class TradingLoop:
     async def run_once(self) -> dict[str, Any]:
         return await self._iteration()
 
+    async def rescan_universe(self, *, force: bool = False) -> list[dict[str, Any]]:
+        """Rank top USDT pairs; optionally switch bot_symbol (selective micro-BT > 0)."""
+        import time
+
+        settings = self.settings
+        if not bool(getattr(settings, "bot_universe_enabled", True)):
+            return self._universe_ranking
+        scan_min = max(1, int(getattr(settings, "bot_scan_minutes", 15)))
+        now = time.time()
+        if not force and self._last_scan_ts and (now - self._last_scan_ts) < scan_min * 60:
+            return self._universe_ranking
+
+        market_url = settings.market_data_base_url
+        exchange = BinancePublicClient(
+            base_url=market_url,
+            timeout=settings.binance_timeout_seconds,
+        )
+        try:
+            scores = await rank_universe(exchange, settings=settings, concurrency=5)
+        finally:
+            await exchange.close()
+
+        self._last_scan_ts = now
+        self._universe_ranking = [p.to_dict() for p in scores]
+        best = pick_best(scores)
+        broker = get_active_broker(settings)
+        open_pos: list[Any] = []
+        try:
+            open_pos = await broker.get_positions()
+        except Exception:
+            open_pos = []
+
+        if best is None:
+            self._picked = {
+                "symbol": None,
+                "eligible": False,
+                "reason": "no pair with micro_bt>0 and score gate",
+            }
+            self._push_feed(
+                "universe",
+                {
+                    "message": "Universo fraco — nenhum par elegível (seletivo)",
+                    "top": self._universe_ranking[:5],
+                },
+            )
+            self._think(
+                [
+                    f"Scan top {getattr(settings, 'bot_universe_size', 20)} USDT",
+                    "Nenhum par com micro-backtest > 0 e score mínimo",
+                    "Não opero até o próximo scan",
+                ],
+                decision="UNIVERSE_SKIP",
+                summary="Sem par elegível no universo",
+            )
+            return self._universe_ranking
+
+        # Keep current symbol if we still hold it
+        held = {p.symbol.upper() for p in open_pos}
+        if held and settings.bot_symbol.upper() in held:
+            self._picked = {
+                **best.to_dict(),
+                "held": True,
+                "reason": f"posição aberta em {settings.bot_symbol} — sem flip",
+            }
+            return self._universe_ranking
+
+        prev = settings.bot_symbol.upper()
+        settings.bot_symbol = best.symbol
+        self._picked = best.to_dict()
+        msg = (
+            f"Par escolhido {best.symbol} score={best.score:.1f} "
+            f"micro_bt={best.micro_return_pct}% (era {prev})"
+        )
+        logger.info(msg)
+        self._push_feed(
+            "universe_pick",
+            {
+                "message": msg,
+                "symbol": best.symbol,
+                "score": best.score,
+                "micro_return_pct": str(best.micro_return_pct),
+            },
+        )
+        self._think(
+            [
+                f"Scan top {getattr(settings, 'bot_universe_size', 20)} USDT por volume",
+                f"Melhor elegível: {best.symbol} (score {best.score:.1f})",
+                f"Micro-backtest {best.micro_return_pct}% > 0 (seletivo)",
+                f"Operando {best.symbol} {settings.bot_interval}",
+            ],
+            decision="UNIVERSE_PICK",
+            summary=msg,
+        )
+        return self._universe_ranking
+
     @staticmethod
     def _interval_seconds(interval: str) -> int:
         mapping = {
@@ -430,9 +534,7 @@ class TradingLoop:
                     self._running = False
                     break
                 result = await self._iteration()
-                self._last_status.update(
-                    {k: v for k, v in result.items() if k != "thinking"}
-                )
+                self._last_status.update({k: v for k, v in result.items() if k != "thinking"})
                 if result.get("thinking"):
                     self._last_status["thinking"] = result["thinking"]
                 if result.get("performance"):
@@ -465,7 +567,30 @@ class TradingLoop:
 
     async def _iteration(self) -> dict[str, Any]:
         settings = self.settings
-        # Reload settings each tick so .env changes after restart apply on new process
+        # Rank / pick pair before trading (selective: micro-BT > 0)
+        if bool(getattr(settings, "bot_universe_enabled", True)):
+            try:
+                await self.rescan_universe(force=False)
+            except Exception as exc:
+                logger.warning("Universe scan failed: %s", exc)
+                self._push_feed("universe_error", {"message": str(exc)})
+
+        # If selective universe found nobody eligible, skip trading this tick
+        if (
+            bool(getattr(settings, "bot_universe_enabled", True))
+            and self._picked is not None
+            and self._picked.get("symbol") is None
+            and self._picked.get("eligible") is False
+        ):
+            return {
+                "ok": True,
+                "signal": None,
+                "message": "No eligible pair in universe (selective)",
+                "picked": self._picked,
+                "universe_top": self._universe_ranking[:10],
+                "last_error": None,
+            }
+
         symbol = settings.bot_symbol.upper()
         interval = settings.bot_interval
         strategy = self._build_strategy()
@@ -489,9 +614,7 @@ class TradingLoop:
                     f"Analisando {symbol} no timeframe {interval}",
                     f"Coletando até {limit} candles da Binance…",
                 ]
-                candles = await collector.collect_and_return_stored(
-                    symbol, interval, limit=limit
-                )
+                candles = await collector.collect_and_return_stored(symbol, interval, limit=limit)
                 if not candles:
                     await session.commit()
                     self._push_feed("no_candles", {"symbol": symbol})
@@ -604,8 +727,45 @@ class TradingLoop:
                 )
 
                 stop_orders = []
+                # Time-stop: count bars while holding this symbol
+                pos_here = [p for p in positions if p.symbol.upper() == symbol]
+                if pos_here:
+                    self._bars_in_position += 1
+                else:
+                    self._bars_in_position = 0
+                time_stop = int(getattr(settings, "bot_time_stop_bars", 0) or 0)
+                if (
+                    time_stop > 0
+                    and pos_here
+                    and self._bars_in_position >= time_stop
+                    and hasattr(broker, "submit_order")
+                ):
+                    try:
+                        p0 = pos_here[0]
+                        bars_held = self._bars_in_position
+                        to = await broker.submit_order(
+                            symbol=symbol,
+                            side=OrderSide.SELL,
+                            quantity=p0.quantity,
+                            price=mark_price,
+                        )
+                        stop_orders.append(to)
+                        self._bars_in_position = 0
+                        self._push_feed(
+                            "time_stop",
+                            {
+                                "message": f"Time-stop {time_stop} bars → SELL {symbol}",
+                                "bars": bars_held,
+                            },
+                        )
+                        steps.append(f"Time-stop: saí após {time_stop} barras")
+                    except Exception as exc:
+                        logger.warning("time-stop failed: %s", exc)
+
                 if hasattr(broker, "check_stops"):
-                    stop_orders = await broker.check_stops({symbol: mark_price})  # type: ignore[attr-defined]
+                    stop_orders = list(stop_orders) + list(
+                        await broker.check_stops({symbol: mark_price})  # type: ignore[attr-defined]
+                    )
                     for so in stop_orders:
                         self._metrics["orders_filled"] = int(self._metrics["orders_filled"]) + 1
                         meta = getattr(so, "metadata", None) or {}
@@ -689,12 +849,12 @@ class TradingLoop:
                 # Anti-duplicate: same bar + action already traded
                 bar_key = None
                 if actionable:
-                    bar_ts = (signal.metadata or {}).get("bar_open_time") or ref_candle.open_time.isoformat()
+                    bar_ts = (signal.metadata or {}).get(
+                        "bar_open_time"
+                    ) or ref_candle.open_time.isoformat()
                     bar_key = f"{symbol}:{signal.action.value}:{bar_ts}"
                     if bar_key == self._last_action_bar_key:
-                        self._metrics["duplicate_skips"] = (
-                            int(self._metrics["duplicate_skips"]) + 1
-                        )
+                        self._metrics["duplicate_skips"] = int(self._metrics["duplicate_skips"]) + 1
                         msg = "Mesmo candle já operado — evito duplicar"
                         steps.append(msg)
                         self._push_feed(
@@ -740,9 +900,7 @@ class TradingLoop:
 
                     if decision.approved and decision.quantity > 0:
                         side = (
-                            OrderSide.BUY
-                            if signal.action == SignalAction.BUY
-                            else OrderSide.SELL
+                            OrderSide.BUY if signal.action == SignalAction.BUY else OrderSide.SELL
                         )
                         notional = decision.quantity * mark_price
                         steps.append(
@@ -766,9 +924,7 @@ class TradingLoop:
                         }
                         self._last_status["last_order"] = order_info
                         if order.status.value == "FILLED":
-                            self._metrics["orders_filled"] = (
-                                int(self._metrics["orders_filled"]) + 1
-                            )
+                            self._metrics["orders_filled"] = int(self._metrics["orders_filled"]) + 1
                             if bar_key:
                                 self._last_action_bar_key = bar_key
                             ometa = getattr(order, "metadata", None) or {}
@@ -807,7 +963,10 @@ class TradingLoop:
                                 self._total_sell_proceeds += spent
                                 # Estimate realized vs last buy if same symbol
                                 pnl_est = None
-                                if self._last_purchase and self._last_purchase.get("symbol") == symbol:
+                                if (
+                                    self._last_purchase
+                                    and self._last_purchase.get("symbol") == symbol
+                                ):
                                     try:
                                         buy_v = Decimal(str(self._last_purchase["valor"]))
                                         pnl_est = spent - buy_v
@@ -835,9 +994,7 @@ class TradingLoop:
                                 )
 
                             self._metrics["total_buy_cost"] = str(self._total_buy_cost)
-                            self._metrics["total_sell_proceeds"] = str(
-                                self._total_sell_proceeds
-                            )
+                            self._metrics["total_sell_proceeds"] = str(self._total_sell_proceeds)
                             self._push_feed(
                                 "fill",
                                 {
@@ -867,9 +1024,7 @@ class TradingLoop:
                             self._metrics["orders_rejected"] = (
                                 int(self._metrics["orders_rejected"]) + 1
                             )
-                            steps.append(
-                                f"Ordem rejeitada: {order.rejection_reason}"
-                            )
+                            steps.append(f"Ordem rejeitada: {order.rejection_reason}")
                             final_decision = "ORDER_REJECT"
                             final_summary = str(order.rejection_reason or "order rejected")
                             self._push_feed(
@@ -879,8 +1034,7 @@ class TradingLoop:
                     else:
                         self._metrics["risk_blocks"] = int(self._metrics["risk_blocks"]) + 1
                         steps.append(
-                            f"Risk BLOQUEOU: {decision.reason} "
-                            f"(regra={decision.rule_violated})"
+                            f"Risk BLOQUEOU: {decision.reason} (regra={decision.rule_violated})"
                         )
                         final_decision = "RISK_BLOCK"
                         final_summary = decision.reason

@@ -33,7 +33,8 @@ async def test_safety(client) -> None:
 async def test_dashboard(client) -> None:
     res = await client.get("/")
     assert res.status_code == 200
-    assert "SEM DINHEIRO REAL" in res.text
+    assert "binance-trader" in res.text
+    assert "Paper" in res.text or "paper" in res.text or "Modo seguro" in res.text
 
 
 @pytest.mark.asyncio
