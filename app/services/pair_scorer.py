@@ -222,8 +222,8 @@ async def rank_universe(
     """Fetch top-N USDT pairs, klines, score; highest score first."""
     s = settings or get_settings()
     size = int(getattr(s, "bot_universe_size", 20))
-    bars = int(getattr(s, "bot_score_bars", 180))
-    interval = s.bot_interval
+    bars = int(getattr(s, "bot_score_bars", 300))
+    interval = str(getattr(s, "bot_scan_interval", "1h") or "1h")
     quote = str(getattr(s, "bot_universe_quote", "USDT") or "USDT")
 
     top = await top_usdt_by_volume(client, size=size, quote=quote)

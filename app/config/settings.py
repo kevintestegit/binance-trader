@@ -176,7 +176,11 @@ class Settings(BaseSettings):
         le=240,
         description="Minutes between full universe rescans.",
     )
-    bot_score_bars: int = Field(default=180, ge=80, le=500)
+    bot_scan_interval: str = Field(
+        default="1h",
+        description="Kline interval for universe scoring (longer history than trade interval).",
+    )
+    bot_score_bars: int = Field(default=300, ge=80, le=1000)
     bot_min_pick_score: float = Field(
         default=55.0,
         description="Minimum composite score (0-100) to adopt a pair.",

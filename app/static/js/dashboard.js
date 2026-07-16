@@ -1044,13 +1044,25 @@ if ($("btn-save-config")) {
 
 if ($("btn-scan-universe")) {
   $("btn-scan-universe").addEventListener("click", async () => {
+    const btn = $("btn-scan-universe");
+    const old = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "Scanning… (pode levar ~10s)";
     try {
       $("market-out").textContent = "Scanning top 20 USDT…";
       const r = await api("/api/agent/universe?force=true");
-      $("market-out").textContent = JSON.stringify(r, null, 2);
+      const n = (r.ranking || []).length;
+      const elig = (r.ranking || []).filter((x) => x.eligible).length;
+      const sel = r.selected_symbol;
+      $("market-out").textContent =
+        `Scan: ${n} pares · ${elig} elegíveis (micro-BT>0) · escolhido ${sel}\n\n` +
+        JSON.stringify(r, null, 2);
       await refreshAgentLive();
     } catch (e) {
       alert(e.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = old;
     }
   });
 }
