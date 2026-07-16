@@ -82,6 +82,87 @@ def ema_series(candles: Sequence[Candle], period: int) -> list[Decimal | None]:
     return ema(closes, period)
 
 
+def sma(prices: Sequence[Decimal], period: int) -> list[Decimal | None]:
+    """Simple moving average (Decimal). Input is not mutated."""
+    if period < 1:
+        raise ValueError("SMA period must be >= 1")
+    n = len(prices)
+    out: list[Decimal | None] = [None] * n
+    if n < period:
+        return out
+    window = Decimal("0")
+    for i, p in enumerate(prices):
+        if isinstance(p, float):
+            raise TypeError(f"prices[{i}] is float; use Decimal")
+        val = p if isinstance(p, Decimal) else Decimal(str(p))
+        window += val
+        if i >= period:
+            old = prices[i - period]
+            old_v = old if isinstance(old, Decimal) else Decimal(str(old))
+            window -= old_v
+        if i >= period - 1:
+            out[i] = _q(window / Decimal(period))
+    return out
+
+
+def rsi(prices: Sequence[Decimal], period: int = 14) -> list[Decimal | None]:
+    """Wilder RSI (0–100). Seed = average gain/loss of first ``period`` changes."""
+    if period < 1:
+        raise ValueError("RSI period must be >= 1")
+    n = len(prices)
+    out: list[Decimal | None] = [None] * n
+    if n < period + 1:
+        return out
+
+    series: list[Decimal] = []
+    for i, p in enumerate(prices):
+        if isinstance(p, float):
+            raise TypeError(f"prices[{i}] is float; use Decimal")
+        series.append(p if isinstance(p, Decimal) else Decimal(str(p)))
+
+    gains = Decimal("0")
+    losses = Decimal("0")
+    for i in range(1, period + 1):
+        delta = series[i] - series[i - 1]
+        if delta >= 0:
+            gains += delta
+        else:
+            losses -= delta  # positive magnitude
+
+    avg_gain = gains / Decimal(period)
+    avg_loss = losses / Decimal(period)
+
+    def _rsi_from_avgs(ag: Decimal, al: Decimal) -> Decimal:
+        if al == 0 and ag == 0:
+            return Decimal("50")
+        if al == 0:
+            return Decimal("100")
+        rs = ag / al
+        return _q(Decimal("100") - (Decimal("100") / (Decimal("1") + rs)))
+
+    out[period] = _rsi_from_avgs(avg_gain, avg_loss)
+
+    for i in range(period + 1, n):
+        delta = series[i] - series[i - 1]
+        gain = delta if delta > 0 else Decimal("0")
+        loss = -delta if delta < 0 else Decimal("0")
+        avg_gain = (avg_gain * (period - 1) + gain) / Decimal(period)
+        avg_loss = (avg_loss * (period - 1) + loss) / Decimal(period)
+        out[i] = _rsi_from_avgs(avg_gain, avg_loss)
+
+    return out
+
+
+def rsi_series(candles: Sequence[Candle], period: int = 14) -> list[Decimal | None]:
+    """RSI of candle closes."""
+    return rsi([c.close for c in candles], period)
+
+
+def sma_series(candles: Sequence[Candle], period: int) -> list[Decimal | None]:
+    """SMA of candle volumes (or closes — pass via volume property)."""
+    return sma([c.volume for c in candles], period)
+
+
 # Backward-compatible alias used by API / older call sites
 def compute_ema(candles: Sequence[Candle], period: int) -> list[Decimal | None]:
     """Alias for :func:`ema_series`."""

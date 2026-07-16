@@ -13,7 +13,7 @@ from app.strategies.ema_cross import EmaCrossStrategy
 
 def test_backtest_runs(sample_candles, tmp_path: Path) -> None:
     engine = BacktestEngine(
-        strategy=EmaCrossStrategy(fast_period=5, slow_period=12),
+        strategy=EmaCrossStrategy(fast_period=5, slow_period=12, use_confirmations=False),
         initial_capital=Decimal("10000"),
         position_pct=Decimal("0.10"),
         fee_rate=Decimal("0.001"),
@@ -33,7 +33,7 @@ def test_backtest_runs(sample_candles, tmp_path: Path) -> None:
 
 def test_rejects_duplicate_candles(sample_candles) -> None:
     engine = BacktestEngine(
-        strategy=EmaCrossStrategy(fast_period=5, slow_period=12),
+        strategy=EmaCrossStrategy(fast_period=5, slow_period=12, use_confirmations=False),
         initial_capital=Decimal("10000"),
     )
     bad = list(sample_candles) + [sample_candles[0]]
@@ -43,7 +43,7 @@ def test_rejects_duplicate_candles(sample_candles) -> None:
 
 def test_rejects_empty() -> None:
     engine = BacktestEngine(
-        strategy=EmaCrossStrategy(fast_period=5, slow_period=12),
+        strategy=EmaCrossStrategy(fast_period=5, slow_period=12, use_confirmations=False),
         initial_capital=Decimal("10000"),
     )
     with pytest.raises(ValueError, match="No candles"):
@@ -75,7 +75,7 @@ def test_look_ahead_signal_not_same_bar_close() -> None:
             )
         )
     engine = BacktestEngine(
-        strategy=EmaCrossStrategy(fast_period=3, slow_period=8),
+        strategy=EmaCrossStrategy(fast_period=3, slow_period=8, use_confirmations=False),
         initial_capital=Decimal("10000"),
         fee_rate=Decimal("0"),
         slippage_percent=Decimal("0"),

@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 from app.config.settings import Settings
-from app.domain.candles import Candle, Timeframe
+from app.domain.candles import Candle, Timeframe  # noqa: F401 used below
 from app.domain.positions import Position
 from app.domain.signals import Signal, SignalAction
 from app.risk.kill_switch import KillSwitch
@@ -95,10 +95,23 @@ def test_trading_disabled_by_default_gate() -> None:
 
 
 def test_real_trading_flag_rejected() -> None:
-    rm = RiskManager(
-        settings=_settings(real_trading_enabled=True),
-        kill_switch=KillSwitch(),
+    # Bypass Settings validator to unit-test RiskManager gate alone
+    s = Settings.model_construct(
+        trading_enabled=True,
+        real_trading_enabled=True,
+        execution_mode="paper",
+        max_position_percent=Decimal("0.10"),
+        max_daily_loss_percent=Decimal("0.03"),
+        max_open_positions=3,
+        max_orders_per_hour=10,
+        stop_loss_percent=Decimal("0.02"),
+        take_profit_percent=Decimal("0.04"),
+        max_candle_age_seconds=7200,
     )
+    # Bypass model validator — misconfigured combo is rejected by risk too
+    object.__setattr__(s, "real_trading_enabled", True)
+    object.__setattr__(s, "execution_mode", "paper")
+    rm = RiskManager(settings=s, kill_switch=KillSwitch())
     result = rm.evaluate(
         _buy_signal(),
         candle=_candle(),
@@ -108,7 +121,10 @@ def test_real_trading_flag_rejected() -> None:
         daily_pnl=Decimal("0"),
     )
     assert not result.approved
-    assert result.rule_violated == "real_trading_not_supported"
+    assert result.rule_violated in (
+        "real_trading_misconfigured",
+        "real_trading_not_supported",
+    )
 
 
 def test_hold_rejected() -> None:

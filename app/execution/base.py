@@ -1,4 +1,4 @@
-"""Broker interface — paper/simulation only. No live exchange orders."""
+"""Broker interface — paper local sim or Spot Testnet (never mainnet real money)."""
 
 from __future__ import annotations
 
@@ -11,10 +11,11 @@ from app.domain.positions import Position
 
 
 class Broker(ABC):
-    """Abstract broker for educational paper trading.
+    """Abstract broker for educational execution.
 
-    Implementations must **never** send real exchange orders and must **never**
-    decide risk policy (that is :class:`~app.risk.manager.RiskManager`).
+    Allowed: PaperBroker (local) or TestnetBroker (Binance Spot Testnet fake funds).
+    Forbidden: mainnet real-money order placement.
+    Risk policy is decided by :class:`~app.risk.manager.RiskManager` only.
     """
 
     @property

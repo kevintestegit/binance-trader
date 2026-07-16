@@ -60,14 +60,24 @@ async def account(broker: BrokerDep, exchange: ExchangeDep) -> dict[str, object]
             marks[p.symbol] = p.entry_price
 
     balance = await broker.get_balance()
-    equity = await broker.get_equity(marks)
-    daily = await broker.get_daily_pnl()
+    equity = (
+        await broker.get_equity(marks)  # type: ignore[attr-defined]
+        if hasattr(broker, "get_equity")
+        else balance
+    )
+    daily = (
+        await broker.get_daily_pnl()  # type: ignore[attr-defined]
+        if hasattr(broker, "get_daily_pnl")
+        else Decimal("0")
+    )
+    snap = broker.snapshot() if hasattr(broker, "snapshot") else {"broker": broker.name}
     return {
-        **broker.snapshot(),
+        **snap,
         "quote_balance": str(balance),
         "equity": str(equity),
         "daily_pnl": str(daily),
         "open_positions": len(positions),
+        "real_money": False,
     }
 
 

@@ -15,6 +15,7 @@ def broker() -> PaperBroker:
         initial_balance=Decimal("10000"),
         fee_percent=Decimal("0.001"),
         slippage_percent=Decimal("0.05"),  # 0.05% via /100 path
+        persist=False,
     )
 
 
@@ -99,6 +100,7 @@ async def test_weighted_average_entry(broker: PaperBroker) -> None:
         initial_balance=Decimal("100000"),
         fee_percent=Decimal("0"),
         slippage_percent=Decimal("0"),
+        persist=False,
     )
     await b.submit_order(
         symbol="BTCUSDT",
@@ -125,6 +127,7 @@ async def test_sell_realizes_pnl(broker: PaperBroker) -> None:
         initial_balance=Decimal("100000"),
         fee_percent=Decimal("0"),
         slippage_percent=Decimal("0"),
+        persist=False,
     )
     await b.submit_order(
         symbol="BTCUSDT",

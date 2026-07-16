@@ -59,6 +59,58 @@ class BinanceRestClient(ExchangeClient):
         data: dict[str, Any] = response.json()
         return Decimal(str(data["price"]))
 
+    async def get_all_ticker_prices(self) -> dict[str, Decimal]:
+        """Last price for every Spot symbol (one public request)."""
+        response = await self._client.get("/api/v3/ticker/price")
+        response.raise_for_status()
+        rows: list[dict[str, Any]] = response.json()
+        out: dict[str, Decimal] = {}
+        for row in rows:
+            sym = str(row.get("symbol") or "").upper()
+            if not sym:
+                continue
+            out[sym] = Decimal(str(row["price"]))
+        return out
+
+    async def get_ticker_24hr(self, symbol: str | None = None) -> list[dict[str, Any]]:
+        """24h ticker stats. Pass symbol for one pair, or None for all."""
+        params: dict[str, str] = {}
+        if symbol:
+            params["symbol"] = symbol.upper()
+        response = await self._client.get("/api/v3/ticker/24hr", params=params or None)
+        response.raise_for_status()
+        data = response.json()
+        if isinstance(data, dict):
+            return [data]
+        return list(data)
+
+    async def get_spot_symbols(self, *, trading_only: bool = True) -> list[dict[str, str]]:
+        """List Spot pairs from exchangeInfo (base/quote/status)."""
+        response = await self._client.get("/api/v3/exchangeInfo")
+        response.raise_for_status()
+        data: dict[str, Any] = response.json()
+        symbols: list[dict[str, str]] = []
+        for item in data.get("symbols") or []:
+            if item.get("isSpotTradingAllowed") is False:
+                continue
+            status = str(item.get("status") or "")
+            if trading_only and status != "TRADING":
+                continue
+            # Spot only — skip leverage tokens / non-spot if flagged
+            permissions = item.get("permissions") or []
+            if permissions and "SPOT" not in permissions:
+                continue
+            symbols.append(
+                {
+                    "symbol": str(item.get("symbol") or "").upper(),
+                    "base": str(item.get("baseAsset") or "").upper(),
+                    "quote": str(item.get("quoteAsset") or "").upper(),
+                    "status": status,
+                }
+            )
+        symbols.sort(key=lambda s: s["symbol"])
+        return symbols
+
     async def get_klines(
         self,
         symbol: str,

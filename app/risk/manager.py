@@ -89,19 +89,41 @@ class RiskManager:
         # 2. TRADING_ENABLED=false
         if not self.settings.trading_enabled:
             return RiskDecision.reject(
-                reason="TRADING_ENABLED=false — paper trading is disabled",
+                reason="TRADING_ENABLED=false — bot/paper/testnet trading is disabled",
                 rule_violated="trading_disabled",
             )
 
-        # 3. REAL_TRADING_ENABLED — always reject if true (no real broker)
-        if self.settings.real_trading_enabled:
+        # 3. Execution mode + live gates
+        mode = getattr(self.settings, "execution_mode", "paper")
+        if mode not in ("paper", "testnet", "live"):
+            return RiskDecision.reject(
+                reason="Unknown EXECUTION_MODE — only paper|testnet|live allowed",
+                rule_violated="invalid_execution_mode",
+            )
+        if mode == "live":
+            if not self.settings.real_trading_enabled:
+                return RiskDecision.reject(
+                    reason="Live mode requires REAL_TRADING_ENABLED=true",
+                    rule_violated="live_not_armed",
+                )
+            if getattr(self.settings, "live_trading_ack", "") != "I_UNDERSTAND_RISK":
+                return RiskDecision.reject(
+                    reason='Live mode requires LIVE_TRADING_ACK=I_UNDERSTAND_RISK',
+                    rule_violated="live_ack_missing",
+                )
+            if not self.settings.trading_enabled:
+                return RiskDecision.reject(
+                    reason="TRADING_ENABLED=false — live orders blocked",
+                    rule_violated="trading_disabled",
+                )
+        elif self.settings.real_trading_enabled:
+            # real flag without live mode is invalid / refused
             return RiskDecision.reject(
                 reason=(
-                    "REAL_TRADING_ENABLED=true is not supported. "
-                    "This version has no RealBroker and never sends live orders. "
-                    "Set REAL_TRADING_ENABLED=false."
+                    "REAL_TRADING_ENABLED without EXECUTION_MODE=live is refused. "
+                    "Use testnet for fake funds or arm live with full ack."
                 ),
-                rule_violated="real_trading_not_supported",
+                rule_violated="real_trading_misconfigured",
             )
 
         # 4. HOLD signal

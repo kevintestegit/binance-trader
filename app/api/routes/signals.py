@@ -32,6 +32,13 @@ async def latest_signal(
     strategy = EmaCrossStrategy(
         fast_period=fast or settings.bot_ema_fast,
         slow_period=slow or settings.bot_ema_slow,
+        trend_period=getattr(settings, "bot_trend_period", 50),
+        rsi_period=getattr(settings, "bot_rsi_period", 14),
+        rsi_buy_max=getattr(settings, "bot_rsi_buy_max", "68"),
+        rsi_sell_min=getattr(settings, "bot_rsi_sell_min", "32"),
+        min_sep_percent=getattr(settings, "bot_min_sep_percent", "0.0004"),
+        volume_ma_period=getattr(settings, "bot_volume_ma_period", 20),
+        use_confirmations=bool(getattr(settings, "bot_use_confirmations", True)),
     )
     repo = CandleRepository(session)
     candles = await repo.get_candles(

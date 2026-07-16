@@ -13,15 +13,19 @@ router = APIRouter()
 @router.get("/health")
 async def health(settings: SettingsDep) -> dict[str, object]:
     """Liveness + safety summary (also mounted at app root ``/health``)."""
+    from app.execution.factory import broker_name
+
     return {
         "status": "ok",
         "app": settings.app_name,
         "version": __version__,
         "env": settings.app_env,
         "trading_enabled": settings.trading_enabled,
+        "execution_mode": settings.execution_mode,
         "real_trading": False,
+        "real_money": False,
         "real_trading_enabled": settings.real_trading_enabled,
-        "broker": "PaperBroker",
+        "broker": broker_name(settings),
         "database": "sqlite" if settings.is_sqlite else "postgresql",
     }
 

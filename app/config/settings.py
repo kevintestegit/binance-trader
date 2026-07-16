@@ -14,8 +14,16 @@ from decimal import Decimal
 from functools import lru_cache
 from typing import Any, Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Only these hosts may receive signed order requests (never mainnet).
+ALLOWED_TESTNET_HOSTS = frozenset(
+    {
+        "testnet.binance.vision",
+        "testnet.binance.vision:443",
+    }
+)
 
 
 def _decimal_from_str(value: object) -> Decimal:
@@ -36,11 +44,14 @@ def _decimal_from_str(value: object) -> Decimal:
     return Decimal(str(value).strip())
 
 
+LIVE_ACK_REQUIRED = "I_UNDERSTAND_RISK"
+
+
 class Settings(BaseSettings):
     """Runtime settings loaded from environment / ``.env`` file.
 
-    Educational paper-trading platform only. Real-money trading is never
-    supported operationally — see :class:`app.risk.manager.RiskManager`.
+    Defaults are paper-safe. Live mainnet requires triple opt-in:
+    EXECUTION_MODE=live + REAL_TRADING_ENABLED=true + LIVE_TRADING_ACK=I_UNDERSTAND_RISK
     """
 
     model_config = SettingsConfigDict(
@@ -61,23 +72,40 @@ class Settings(BaseSettings):
     # Database — SQLite default (local); PostgreSQL via DATABASE_URL
     database_url: str = "sqlite+aiosqlite:///./data/trader.db"
 
-    # Binance public Spot REST only
+    # Public market data (mainnet read-only is OK for charts)
     binance_base_url: str = "https://api.binance.com"
     binance_timeout_seconds: float = 30.0
 
+    # Execution mode: paper | testnet (fake) | live (REAL MONEY mainnet)
+    execution_mode: Literal["paper", "testnet", "live"] = "paper"
+
+    # Binance Spot Testnet (https://testnet.binance.vision)
+    binance_testnet_base_url: str = "https://testnet.binance.vision"
+    binance_api_key: str = ""
+    binance_api_secret: str = ""
+
+    # Binance Spot mainnet keys (REAL MONEY) — prefer separate keys from testnet
+    binance_live_base_url: str = "https://api.binance.com"
+    binance_live_api_key: str = ""
+    binance_live_api_secret: str = ""
+
     # -------------------------------------------------------------------------
-    # Safety gates (defaults MUST remain false)
+    # Safety gates (defaults MUST remain false for mainnet real money)
     # -------------------------------------------------------------------------
     trading_enabled: bool = Field(
         default=False,
-        description="Master switch for paper trading activity. Default: false.",
+        description="Master switch for bot order activity. Default: false.",
     )
     real_trading_enabled: bool = Field(
         default=False,
         description=(
-            "Must remain false. Even if set true, RiskManager rejects real trading "
-            "because this version has no RealBroker."
+            "Must be true together with EXECUTION_MODE=live and LIVE_TRADING_ACK "
+            "to place mainnet real-money orders. Default: false."
         ),
+    )
+    live_trading_ack: str = Field(
+        default="",
+        description=f'Must equal "{LIVE_ACK_REQUIRED}" to arm live mainnet orders.',
     )
 
     # -------------------------------------------------------------------------
@@ -86,28 +114,57 @@ class Settings(BaseSettings):
     initial_paper_balance: Decimal = Field(default=Decimal("10000.00"))
     paper_quote_asset: str = "USDT"
 
-    max_position_percent: Decimal = Field(default=Decimal("0.10"))
-    stop_loss_percent: Decimal = Field(default=Decimal("0.02"))
-    take_profit_percent: Decimal = Field(default=Decimal("0.04"))
+    max_position_percent: Decimal = Field(default=Decimal("0.12"))
+    stop_loss_percent: Decimal = Field(
+        default=Decimal("0.015"),
+        description="Tighter stop for better risk control (1.5%).",
+    )
+    take_profit_percent: Decimal = Field(
+        default=Decimal("0.045"),
+        description="Target ~1:3 R:R vs default stop (4.5%).",
+    )
     paper_fee_percent: Decimal = Field(default=Decimal("0.001"))
     paper_slippage_percent: Decimal = Field(default=Decimal("0.0005"))
 
     max_daily_loss_percent: Decimal = Field(default=Decimal("0.03"))
     max_open_positions: int = Field(default=3, ge=0)
-    max_orders_per_hour: int = Field(default=10, ge=0)
+    max_orders_per_hour: int = Field(default=12, ge=0)
     max_candle_age_seconds: int = Field(
         default=7200,
         ge=0,
         description="Reject signals if the reference candle is older than this.",
     )
 
-    # Bot / trading loop (paper only) — wiring used by later phases
+    # Bot / agent loop — realtime on local machine
     bot_enabled: bool = False
     bot_symbol: str = "BTCUSDT"
-    bot_interval: str = "1h"
-    bot_poll_seconds: int = 60
-    bot_ema_fast: int = 9
-    bot_ema_slow: int = 21
+    bot_interval: str = "1m"
+    bot_poll_seconds: int = 5
+    bot_realtime: bool = Field(
+        default=True,
+        description="Align polls near candle closes and keep continuous loop.",
+    )
+    bot_auto_start: bool = Field(
+        default=False,
+        description="If true (or BOT_ENABLED), start agent loop when the API boots.",
+    )
+    # Slightly slower EMAs = fewer false crosses than 9/21 on noisy bars
+    bot_ema_fast: int = 12
+    bot_ema_slow: int = 26
+    bot_trend_period: int = 50
+    bot_rsi_period: int = 14
+    bot_rsi_buy_max: Decimal = Field(default=Decimal("68"))
+    bot_rsi_sell_min: Decimal = Field(default=Decimal("32"))
+    bot_min_sep_percent: Decimal = Field(default=Decimal("0.0004"))
+    bot_volume_ma_period: int = 20
+    bot_use_confirmations: bool = Field(
+        default=True,
+        description="Require trend/RSI/volume filters before agent trades.",
+    )
+    bot_min_signal_strength: str = Field(
+        default="MODERATE",
+        description="Minimum strength to execute: WEAK|MODERATE|STRONG",
+    )
 
     # Optional Telegram
     telegram_enabled: bool = False
@@ -122,11 +179,65 @@ class Settings(BaseSettings):
         "paper_fee_percent",
         "paper_slippage_percent",
         "max_daily_loss_percent",
+        "bot_rsi_buy_max",
+        "bot_rsi_sell_min",
+        "bot_min_sep_percent",
         mode="before",
     )
     @classmethod
     def _parse_decimals(cls, value: object) -> Decimal:
         return _decimal_from_str(value)
+
+    @model_validator(mode="after")
+    def _validate_execution_safety(self) -> Settings:
+        """Hard gates for testnet host allowlist and live triple opt-in."""
+        if self.real_trading_enabled and self.execution_mode != "live":
+            raise ValueError(
+                "REAL_TRADING_ENABLED=true is only allowed with EXECUTION_MODE=live. "
+                "Also set LIVE_TRADING_ACK=I_UNDERSTAND_RISK. "
+                "Prefer EXECUTION_MODE=testnet for fake funds."
+            )
+        if self.execution_mode == "live":
+            if not self.real_trading_enabled:
+                raise ValueError(
+                    "EXECUTION_MODE=live requires REAL_TRADING_ENABLED=true "
+                    "(real money). Use testnet for practice."
+                )
+            if self.live_trading_ack != LIVE_ACK_REQUIRED:
+                raise ValueError(
+                    f'EXECUTION_MODE=live requires LIVE_TRADING_ACK={LIVE_ACK_REQUIRED}'
+                )
+            host = self._host_from_url(self.binance_live_base_url)
+            if "testnet" in host or host not in {
+                "api.binance.com",
+                "api1.binance.com",
+                "api2.binance.com",
+                "api3.binance.com",
+            }:
+                raise ValueError(
+                    f"Live base URL host {host!r} is not allowlisted mainnet API."
+                )
+        if self.execution_mode == "testnet":
+            host = self._host_from_url(self.binance_testnet_base_url)
+            if host not in ALLOWED_TESTNET_HOSTS and not host.endswith(
+                "testnet.binance.vision"
+            ):
+                raise ValueError(
+                    f"Testnet base URL host {host!r} is not allowed. "
+                    "Use https://testnet.binance.vision only."
+                )
+            if "api.binance.com" in self.binance_testnet_base_url.lower():
+                raise ValueError(
+                    "Mainnet api.binance.com cannot be used for testnet execution."
+                )
+        return self
+
+    @staticmethod
+    def _host_from_url(url: str) -> str:
+        from urllib.parse import urlparse
+
+        parsed = urlparse(url if "://" in url else f"https://{url}")
+        return (parsed.hostname or "").lower()
 
     @property
     def is_sqlite(self) -> bool:
@@ -136,11 +247,37 @@ class Settings(BaseSettings):
     def is_postgres(self) -> bool:
         return self.database_url.startswith("postgresql")
 
+    @property
+    def is_testnet_mode(self) -> bool:
+        return self.execution_mode == "testnet"
+
+    @property
+    def is_live_mode(self) -> bool:
+        return self.execution_mode == "live"
+
+    @property
+    def live_orders_armed(self) -> bool:
+        return (
+            self.execution_mode == "live"
+            and self.trading_enabled
+            and self.real_trading_enabled
+            and self.live_trading_ack == LIVE_ACK_REQUIRED
+        )
+
+    @property
+    def market_data_base_url(self) -> str:
+        """Public klines/price for charts (mainnet public, read-only)."""
+        return self.binance_base_url.rstrip("/")
+
     def masked_dict(self) -> dict[str, Any]:
         """Return settings as a dict with secrets masked for safe logging."""
         secret_keys = {
             "telegram_bot_token",
             "telegram_chat_id",
+            "binance_api_key",
+            "binance_api_secret",
+            "binance_live_api_key",
+            "binance_live_api_secret",
         }
         raw = self.model_dump()
         out: dict[str, Any] = {}

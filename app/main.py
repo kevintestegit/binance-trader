@@ -49,9 +49,15 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     )
 
     loop = get_trading_loop()
-    if settings.bot_enabled and settings.trading_enabled:
+    # Keep agent running on this machine when enabled (realtime loop)
+    auto = bool(getattr(settings, "bot_auto_start", False) or settings.bot_enabled)
+    if auto and settings.trading_enabled:
         result = await loop.start()
-        logger.info("Auto-start paper bot: %s", result)
+        logger.info("Auto-start realtime agent: %s", result)
+    else:
+        logger.info(
+            "Agent idle — press Start on dashboard (BOT_AUTO_START/BOT_ENABLED to auto-run)"
+        )
 
     yield
 

@@ -93,10 +93,12 @@ async def db_session() -> AsyncGenerator[AsyncSession, None]:
 @pytest_asyncio.fixture
 async def client() -> AsyncGenerator[AsyncClient, None]:
     from app.config.settings import get_settings
+    from app.execution.paper_broker import reset_paper_broker
     from app.main import app
     from app.storage.database import dispose_engine, init_db
 
     get_settings.cache_clear()
+    reset_paper_broker()
     if TEST_DB.exists():
         TEST_DB.unlink()
     await dispose_engine()
@@ -106,6 +108,7 @@ async def client() -> AsyncGenerator[AsyncClient, None]:
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
         yield ac
 
+    reset_paper_broker()
     await dispose_engine()
     if TEST_DB.exists():
         TEST_DB.unlink()

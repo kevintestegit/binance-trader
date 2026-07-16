@@ -3,130 +3,360 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>{{ app_name }} — Dashboard Educacional</title>
-  <link rel="stylesheet" href="/static/css/dashboard.css" />
+  <title>binance-trader · desk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/dashboard.css?v=7" />
+  <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="logo">◈</span>
-      <div>
-        <h1>{{ app_name }}</h1>
-        <p class="subtitle">Paper trading educacional · v{{ version }} · SQLite/API</p>
+  <div class="shell">
+    <aside class="side">
+      <div class="side-brand">
+        <div class="mark"></div>
+        <div>
+          <div class="side-title">binance-trader</div>
+          <div class="side-sub" id="side-mode">—</div>
+        </div>
       </div>
-    </div>
-    <div class="badges">
-      <span class="badge badge-safe">SEM DINHEIRO REAL</span>
-      <span class="badge badge-broker">{{ broker }}</span>
-      <span class="badge badge-muted">TRADING_ENABLED={{ trading_enabled }}</span>
-      <span id="health-badge" class="badge badge-muted">…</span>
-    </div>
-  </header>
 
-  <main class="grid">
-    <section class="card span-2">
-      <h2>Conta Paper</h2>
-      <div class="metrics" id="account-metrics">
-        <div class="metric"><span class="label">Saldo</span><span class="value" id="m-balance">—</span></div>
-        <div class="metric"><span class="label">Equity</span><span class="value" id="m-equity">—</span></div>
-        <div class="metric"><span class="label">PnL realizado</span><span class="value" id="m-pnl">—</span></div>
-        <div class="metric"><span class="label">Posições</span><span class="value" id="m-open">—</span></div>
+      <div class="banner-warn" id="money-banner">
+        <strong id="money-banner-title">Modo seguro</strong>
+        <span id="money-banner-text">Paper / Testnet por padrão. Live = dinheiro real.</span>
       </div>
-    </section>
 
-    <section class="card">
-      <h2>Bot Paper</h2>
-      <div id="bot-status" class="status-block">Carregando…</div>
-      <div class="actions">
-        <button id="btn-start" class="btn btn-primary">Start paper</button>
-        <button id="btn-stop" class="btn">Stop</button>
-        <button id="btn-tick" class="btn">Tick único</button>
-        <button id="btn-kill" class="btn btn-danger">Emergency stop</button>
-        <button id="btn-reset-kill" class="btn">Reset emergency</button>
-      </div>
-    </section>
-
-    <section class="card">
-      <h2>Mercado</h2>
-      <form id="collect-form" class="form-row">
-        <input id="symbol" type="text" value="BTCUSDT" maxlength="20" />
-        <select id="interval">
-          <option value="1m">1m</option>
-          <option value="5m">5m</option>
-          <option value="15m">15m</option>
-          <option value="1h" selected>1h</option>
-          <option value="4h">4h</option>
-          <option value="1d">1d</option>
+      <div class="side-block">
+        <div class="side-label">Conectar conta</div>
+        <select id="conn-mode" title="Modo de execução">
+          <option value="testnet" selected>Testnet (fake)</option>
+          <option value="paper">Paper local</option>
+          <option value="live">LIVE mainnet (REAL)</option>
         </select>
-        <button type="submit" class="btn btn-primary">Coletar candles</button>
-      </form>
-      <p id="price-line" class="muted">Preço: —</p>
-      <p id="market-status" class="muted">Mercado: —</p>
-      <div class="actions">
-        <button id="btn-signal" class="btn">Gerar sinal EMA</button>
-        <button id="btn-backtest" class="btn">Backtest</button>
+        <input id="conn-key" type="password" placeholder="API Key" autocomplete="off" spellcheck="false" />
+        <input id="conn-secret" type="password" placeholder="API Secret" autocomplete="off" spellcheck="false" />
+        <label class="chk-inline"><input id="conn-trade" type="checkbox" checked /> Trading enabled</label>
+        <label class="chk-inline live-only"><input id="conn-real" type="checkbox" /> Real trading (live)</label>
+        <input id="conn-ack" class="live-only" type="text" placeholder="Digite: I_UNDERSTAND_RISK" spellcheck="false" />
+        <label class="chk-inline"><input id="conn-persist" type="checkbox" /> Salvar no .env</label>
+        <button id="btn-connect" class="btn btn-green" type="button">Conectar / testar</button>
+        <div class="bal-sub" id="conn-status">Modo atual: …</div>
       </div>
-      <pre id="market-out" class="code-out">Aguardando ação…</pre>
-    </section>
 
-    <section class="card span-2">
-      <h2>Posições abertas</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Símbolo</th>
-              <th>Qtd</th>
-              <th>Entrada</th>
-              <th>Mark</th>
-              <th>PnL</th>
-              <th>SL / TP</th>
-            </tr>
-          </thead>
-          <tbody id="positions-body">
-            <tr><td colspan="6" class="muted">Nenhuma posição</td></tr>
-          </tbody>
-        </table>
+      <div class="side-block">
+        <div class="side-label">Conexão</div>
+        <div class="status-row">
+          <span class="dot" id="dot-api"></span>
+          <span id="lbl-api">API…</span>
+        </div>
+        <div class="status-row">
+          <span class="dot" id="dot-mkt"></span>
+          <span id="lbl-mkt">Mercado…</span>
+        </div>
+        <div class="status-row">
+          <span class="dot" id="dot-agent"></span>
+          <span id="lbl-agent">Agente…</span>
+        </div>
       </div>
-    </section>
 
-    <section class="card span-2">
-      <h2>Ordens recentes</h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Símbolo</th>
-              <th>Side</th>
-              <th>Status</th>
-              <th>Qtd</th>
-              <th>Preço</th>
-            </tr>
-          </thead>
-          <tbody id="orders-body">
-            <tr><td colspan="6" class="muted">Nenhuma ordem</td></tr>
-          </tbody>
-        </table>
+      <div class="side-block">
+        <div class="side-label">Saldo quote (livre)</div>
+        <div class="bal-big" id="m-balance">—</div>
+        <div class="bal-delta" id="m-balance-delta">Δ —</div>
+        <div class="bal-sub" id="m-balance-hint">carregando…</div>
+        <div class="bal-grid">
+          <div><span class="k">Livre</span><span class="v" id="m-quote-free">—</span></div>
+          <div><span class="k">Bloqueado</span><span class="v" id="m-quote-locked">—</span></div>
+          <div><span class="k">Equity est.</span><span class="v" id="m-equity">—</span></div>
+          <div><span class="k">PnL realizado</span><span class="v" id="m-pnl">—</span></div>
+          <div><span class="k">Posições</span><span class="v" id="m-open">—</span></div>
+          <div><span class="k">Win rate</span><span class="v" id="m-winrate">—</span></div>
+        </div>
+        <div class="side-label" style="margin-top:10px">Carteira (top)</div>
+        <div class="wallet-list" id="m-wallet">—</div>
       </div>
-    </section>
 
-    <section class="card span-2">
-      <h2>Logs / eventos</h2>
-      <ul id="logs-list" class="log-list">
-        <li class="muted">Sem eventos</li>
-      </ul>
-    </section>
-  </main>
+      <div class="side-block">
+        <div class="side-label">Agente no par</div>
+        <div class="agent-pair" id="agent-pair-label">BTCUSDT · 15m</div>
+        <button id="btn-apply-pair" class="btn" type="button" title="Copia o par/intervalo do gráfico para o agente">Usar par do gráfico</button>
+        <button id="btn-start" class="btn btn-green" type="button">Start agente</button>
+        <button id="btn-stop" class="btn" type="button">Stop</button>
+        <button id="btn-tick" class="btn" type="button">Tick (1 ciclo)</button>
+        <button id="btn-kill" class="btn btn-red" type="button">Emergency</button>
+        <button id="btn-reset-kill" class="btn" type="button">Reset emergency</button>
+      </div>
 
-  <footer class="footer">
-    <p>
-      Plataforma educacional. Não envia ordens reais à Binance.
-      Spot público · PaperBroker · sem Futures · sem margem · sem alavancagem.
-      API: <a href="/docs">/docs</a> · Health: <a href="/health">/health</a>
-    </p>
-  </footer>
+      <div class="side-block">
+        <div class="side-label">Como buscar edge (educacional)</div>
+        <ul class="tips">
+          <li>Opere só com filtros (tendência + RSI + volume)</li>
+          <li>R:R ≥ 1:2 (SL menor que TP)</li>
+          <li>Poucos trades de qualidade &gt; muitos ruídos</li>
+          <li>Backtest antes de ligar o loop</li>
+          <li>Testnet ≠ lucro real (taxas, liquidez, emoção)</li>
+        </ul>
+      </div>
 
-  <script src="/static/js/dashboard.js"></script>
+      <div class="side-foot">
+        Spot público para gráficos · ordens só paper/testnet
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="top">
+        <div class="pair-row">
+          <select id="quote-filter" title="Moeda de cotação">
+            <option value="ALL">Todas cotações</option>
+            <option value="USDT" selected>USDT</option>
+            <option value="BRL">BRL</option>
+            <option value="FDUSD">FDUSD</option>
+            <option value="USDC">USDC</option>
+            <option value="USD">USD</option>
+            <option value="BTC">BTC</option>
+            <option value="ETH">ETH</option>
+            <option value="BNB">BNB</option>
+            <option value="EUR">EUR</option>
+            <option value="TRY">TRY</option>
+            <option value="TUSD">TUSD</option>
+            <option value="DAI">DAI</option>
+          </select>
+          <input id="pair-search" type="search" placeholder="Buscar (BTC, ETH, SOL…)" spellcheck="false" autocomplete="off" />
+          <select id="symbol-select" title="Par de trading">
+            <option value="BTCUSDT">BTCUSDT</option>
+          </select>
+          <input id="symbol" type="text" value="BTCUSDT" spellcheck="false" title="Ou digite o par" />
+          <select id="interval">
+            <option value="1m">1m</option>
+            <option value="5m">5m</option>
+            <option value="15m" selected>15m</option>
+            <option value="1h">1h</option>
+            <option value="4h">4h</option>
+            <option value="1d">1d</option>
+          </select>
+          <button type="button" id="btn-refresh-chart" class="btn">Atualizar</button>
+          <button type="button" id="btn-collect" class="btn">Coletar</button>
+          <span id="price-line" class="price-now">—</span>
+        </div>
+        <div class="top-meta">
+          <span id="chart-title">—</span>
+          <span id="chart-status" class="dim">—</span>
+          <span id="pairs-meta" class="dim">pares…</span>
+        </div>
+      </header>
+
+      <section class="stats-row money-row" id="stats-row">
+        <div class="stat-card">
+          <span class="k">Saldo inicial</span>
+          <span class="v" id="s-initial">—</span>
+        </div>
+        <div class="stat-card">
+          <span class="k">Saldo atual (livre)</span>
+          <span class="v" id="s-current">—</span>
+        </div>
+        <div class="stat-card">
+          <span class="k">Valor das compras</span>
+          <span class="v" id="s-buys">—</span>
+        </div>
+        <div class="stat-card">
+          <span class="k">Última compra</span>
+          <span class="v small" id="s-last-buy">—</span>
+        </div>
+        <div class="stat-card">
+          <span class="k">PnL sessão (L/P)</span>
+          <span class="v" id="s-session-pnl">—</span>
+        </div>
+        <div class="stat-card">
+          <span class="k">PnL realizado · aberto</span>
+          <span class="v small" id="s-pnl-split">—</span>
+        </div>
+      </section>
+      <section class="stats-row" id="stats-row-2">
+        <div class="stat-card">
+          <span class="k">Iterações</span>
+          <span class="v" id="s-iter">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="k">BUY / SELL / HOLD</span>
+          <span class="v" id="s-signals">0 / 0 / 0</span>
+        </div>
+        <div class="stat-card">
+          <span class="k">Fills</span>
+          <span class="v" id="s-fills">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="k">Wins · Loss</span>
+          <span class="v" id="s-wl">0 · 0</span>
+        </div>
+        <div class="stat-card">
+          <span class="k">Filtros / Risk block</span>
+          <span class="v" id="s-filters">0 / 0</span>
+        </div>
+        <div class="stat-card">
+          <span class="k">Resultado</span>
+          <span class="v" id="s-result">—</span>
+        </div>
+      </section>
+
+      <section class="markets-wrap">
+        <div class="panel markets-panel">
+          <div class="panel-h">
+            Mercados Spot
+            <span id="markets-count" class="dim">—</span>
+          </div>
+          <div class="table-wrap markets-scroll">
+            <table class="markets-table">
+              <thead>
+                <tr>
+                  <th>Par</th>
+                  <th>Base</th>
+                  <th>Quote</th>
+                  <th class="num">Preço</th>
+                </tr>
+              </thead>
+              <tbody id="markets-body">
+                <tr><td colspan="4" class="dim">Carregando pares da Binance…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="chart-panel markets-chart">
+          <div class="chart-toolbar">
+            <span class="dim">Candlestick · 1s · scroll zoom · arraste pan</span>
+            <button type="button" id="btn-reset-zoom" class="btn btn-xs">Reset zoom</button>
+          </div>
+          <div class="chart-box">
+            <div id="price-chart" class="chart-host"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="thinking-panel panel full think-strip">
+        <div class="panel-h">
+          O que o agente está pensando
+          <span id="think-decision" class="think-badge">—</span>
+        </div>
+        <div class="think-summary" id="think-summary">Start o agente para ver o raciocínio em tempo real.</div>
+        <ol id="think-steps" class="think-steps">
+          <li class="dim">Aguardando ciclo…</li>
+        </ol>
+      </section>
+
+      <section class="split three">
+        <div class="panel">
+          <div class="panel-h">Status do agente</div>
+          <div class="kv" id="bot-status">—</div>
+          <div class="mini-metrics">
+            <div><span class="k">Modo</span><span id="a-mode">—</span></div>
+            <div><span class="k">Mark</span><span id="a-price">—</span></div>
+            <div><span class="k">Fills</span><span id="a-fills">0</span></div>
+            <div><span class="k">Risk blocks</span><span id="a-blocks">0</span></div>
+            <div><span class="k">Força mín.</span><span id="a-strength">—</span></div>
+            <div><span class="k">Estratégia</span><span id="a-strategy">—</span></div>
+          </div>
+          <div class="panel-h mt">Último sinal</div>
+          <div class="kv" id="last-signal">—</div>
+          <div class="panel-h mt">Última compra / venda</div>
+          <div class="kv" id="last-trade-box">—</div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-h">Config do agente (edge)</div>
+          <div class="cfg-grid">
+            <label>EMA fast
+              <input id="cfg-ema-fast" type="number" min="2" max="100" value="12" />
+            </label>
+            <label>EMA slow
+              <input id="cfg-ema-slow" type="number" min="3" max="300" value="26" />
+            </label>
+            <label>Tendência EMA
+              <input id="cfg-trend" type="number" min="10" max="500" value="50" />
+            </label>
+            <label>Poll (s)
+              <input id="cfg-poll" type="number" min="5" max="300" value="10" />
+            </label>
+            <label>Posição máx %
+              <input id="cfg-pos" type="text" value="0.12" />
+            </label>
+            <label>Stop loss %
+              <input id="cfg-sl" type="text" value="0.015" />
+            </label>
+            <label>Take profit %
+              <input id="cfg-tp" type="text" value="0.045" />
+            </label>
+            <label>Força mín.
+              <select id="cfg-strength">
+                <option value="MODERATE" selected>MODERATE</option>
+                <option value="STRONG">STRONG</option>
+                <option value="WEAK">WEAK (mais trades)</option>
+              </select>
+            </label>
+            <label class="chk">
+              <input id="cfg-confirm" type="checkbox" checked />
+              Confirmações (tendência/RSI/volume)
+            </label>
+          </div>
+          <div class="actions-inline mt">
+            <button type="button" id="btn-save-config" class="btn btn-green">Salvar config</button>
+            <button type="button" id="btn-signal" class="btn">Sinal agora</button>
+            <button type="button" id="btn-backtest" class="btn">Backtest</button>
+          </div>
+          <div class="dim cfg-hint" id="cfg-hint">Salve e Start no par do gráfico.</div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-h">Feed ao vivo</div>
+          <ul id="agent-feed" class="feed tall"></ul>
+        </div>
+      </section>
+
+      <section class="split">
+        <div class="panel">
+          <div class="panel-h">Posições abertas</div>
+          <div class="table-wrap tall-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Symbol</th>
+                  <th>Qty</th>
+                  <th>Entry</th>
+                  <th>Mark</th>
+                  <th>PnL</th>
+                </tr>
+              </thead>
+              <tbody id="positions-body">
+                <tr><td colspan="5" class="dim">Nenhuma</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-h">Ordens recentes</div>
+          <div class="table-wrap tall-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Id</th>
+                  <th>Side</th>
+                  <th>Status</th>
+                  <th>Qty</th>
+                  <th>Price</th>
+                </tr>
+              </thead>
+              <tbody id="orders-body">
+                <tr><td colspan="5" class="dim">Nenhuma</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel full">
+        <div class="panel-h">Saída / debug</div>
+        <pre id="market-out" class="out">Pronto. Use “Usar par do gráfico” → Start. Lucro real não é garantido.</pre>
+      </section>
+    </div>
+  </div>
+  <script src="/static/js/dashboard.js?v=7"></script>
 </body>
 </html>

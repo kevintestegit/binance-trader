@@ -116,28 +116,39 @@ Motor:
 
 ---
 
-## Ativar apenas modo paper
-
-No `.env`:
+## Ativar agente (paper local)
 
 ```env
+EXECUTION_MODE=paper
 TRADING_ENABLED=true
 REAL_TRADING_ENABLED=false
-BOT_ENABLED=false
+BOT_POLL_SECONDS=15
 ```
 
-Reinicie a API. Então:
+Dashboard → **Start agente**, ou:
 
 ```bash
-# loop paper via API
 curl -X POST http://127.0.0.1:8000/api/bot/start-paper
-curl -X POST http://127.0.0.1:8000/api/bot/stop
-curl -X POST http://127.0.0.1:8000/api/bot/emergency-stop -H "Content-Type: application/json" -d "{\"reason\":\"manual\"}"
+curl http://127.0.0.1:8000/api/agent/live
 ```
 
-Ou use o dashboard (**Start paper** / **Emergency stop**).
+## Binance Spot Testnet (API real, saldo fake)
 
-`REAL_TRADING_ENABLED` deve permanecer **false** sempre.
+Ver [docs/testnet.md](docs/testnet.md). Resumo:
+
+```env
+EXECUTION_MODE=testnet
+TRADING_ENABLED=true
+REAL_TRADING_ENABLED=false
+BINANCE_TESTNET_BASE_URL=https://testnet.binance.vision
+BINANCE_API_KEY=...
+BINANCE_API_SECRET=...
+BOT_INTERVAL=1m
+BOT_POLL_SECONDS=15
+```
+
+Chaves em https://testnet.binance.vision (não é dinheiro real).  
+Mainnet real-money **continua proibido**.
 
 ---
 

@@ -10,6 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config.settings import Settings, get_settings
 from app.exchange.binance_rest import BinanceRestClient
+from app.execution.base import Broker
+from app.execution.factory import get_active_broker
 from app.execution.paper_broker import PaperBroker, get_paper_broker
 from app.risk.kill_switch import KillSwitch, get_kill_switch
 from app.risk.manager import RiskManager
@@ -24,7 +26,7 @@ async def exchange_dep(
     settings: Annotated[Settings, Depends(settings_dep)],
 ) -> AsyncGenerator[BinanceRestClient, None]:
     client = BinanceRestClient(
-        base_url=settings.binance_base_url,
+        base_url=settings.market_data_base_url,
         timeout=settings.binance_timeout_seconds,
     )
     try:
@@ -45,6 +47,12 @@ async def paper_broker_dep(
     return get_paper_broker(settings)
 
 
+async def active_broker_dep(
+    settings: Annotated[Settings, Depends(settings_dep)],
+) -> Broker:
+    return get_active_broker(settings)
+
+
 def kill_switch_dep() -> KillSwitch:
     return get_kill_switch()
 
@@ -53,5 +61,6 @@ SettingsDep = Annotated[Settings, Depends(settings_dep)]
 SessionDep = Annotated[AsyncSession, Depends(get_async_session)]
 ExchangeDep = Annotated[BinanceRestClient, Depends(exchange_dep)]
 RiskDep = Annotated[RiskManager, Depends(risk_manager_dep)]
-BrokerDep = Annotated[PaperBroker, Depends(paper_broker_dep)]
+BrokerDep = Annotated[Broker, Depends(active_broker_dep)]
+PaperBrokerDep = Annotated[PaperBroker, Depends(paper_broker_dep)]
 KillSwitchDep = Annotated[KillSwitch, Depends(kill_switch_dep)]
