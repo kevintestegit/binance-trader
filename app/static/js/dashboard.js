@@ -66,6 +66,17 @@ function currentSymbol() {
   return ($("symbol").value || "BTCUSDT").trim().toUpperCase() || "BTCUSDT";
 }
 
+function parsePair(s) {
+  if (!s) return { base: "", quote: "" };
+  const quotes = ["USDT", "USDC", "BTC", "ETH", "BNB", "EUR", "BRL", "TRY", "TUSD", "DAI", "FDUSD"];
+  for (const q of quotes) {
+    if (s.endsWith(q) && s.length > q.length) {
+      return { base: s.slice(0, s.length - q.length), quote: q };
+    }
+  }
+  return { base: s, quote: "" };
+}
+
 function syncSymbolControls(s) {
   $("symbol").value = s;
   const sel = $("symbol-select");
@@ -727,31 +738,44 @@ async function refreshAgentLive() {
     // Chosen-pair banner (top of main)
     const banner = $("agent-banner");
     const pickB = live.agent?.picked || live.picked;
+    const activeSym =
+      live.agent?.selected_symbol || live.selected_symbol || currentSymbol();
+    const universeOn = !!(
+      live.agent?.universe_enabled ?? live.universe_enabled ?? true
+    );
     if (banner) {
       const sym = $("ab-symbol");
       const sc = $("ab-score");
       const mc = $("ab-micro");
       const stt = $("ab-status");
       const rs = $("ab-reason");
+      const pr = parsePair(activeSym);
+      const pairLabel = pr.quote ? `${pr.base}/${pr.quote}` : activeSym;
       if (pickB?.symbol) {
         banner.classList.remove("empty");
-        sym.textContent = pickB.symbol;
+        sym.textContent = `${pickB.symbol} (${pairLabel})`;
         sc.textContent = Number(pickB.score ?? 0).toFixed(1);
         mc.textContent = `${pickB.micro_return_pct ?? "—"}%`;
-        stt.textContent = "operando";
+        stt.textContent = "edge encontrado · operando";
         rs.textContent =
           pickB.reason ||
           `Seletivo micro-BT>0 · score mín ${live.min_pick_score ?? 55}`;
+      } else if (activeSym) {
+        banner.classList.remove("empty");
+        sym.textContent = `${activeSym} (${pairLabel})`;
+        sc.textContent = "—";
+        mc.textContent = "—";
+        stt.textContent = live.agent?.running ? "monitorando" : "par configurado";
+        rs.textContent = universeOn
+          ? `Universo automático ativo — varre e troca para o par com edge (micro-BT>0).`
+          : `Par travado (universo desligado): bot opera só ${activeSym}. Sem dinheiro real.`;
       } else {
         banner.classList.add("empty");
         sym.textContent = "—";
         sc.textContent = "—";
         mc.textContent = "—";
-        stt.textContent = "sem par elegível";
-        rs.textContent =
-          (pickB?.reason ||
-            "Universo sem edge no filtro seletivo (micro-BT>0). Aguarde próximo scan.") +
-          " · Start/Scan roda a cada BOT_SCAN_MINUTES.";
+        stt.textContent = "sem par";
+        rs.textContent = "Nenhum par configurado.";
       }
     }
 
@@ -834,6 +858,10 @@ async function loadBotConfig() {
       $("agent-pair-label").textContent = `${c.symbol} · ${c.interval}`;
     }
     if ($("cfg-hint")) $("cfg-hint").textContent = c.note || "";
+    // Chart follows the bot's configured pair on load (so it shows what the bot is on)
+    if (c.symbol && c.symbol.toUpperCase() !== currentSymbol()) {
+      setSelectedSymbol(c.symbol.toUpperCase(), { reloadChart: true });
+    }
   } catch (e) {
     if ($("cfg-hint")) $("cfg-hint").textContent = e.message;
   }
