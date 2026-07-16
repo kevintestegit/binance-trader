@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ app_name }} — Dashboard Educacional</title>
+  <link rel="stylesheet" href="/static/css/dashboard.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">◈</span>
+      <div>
+        <h1>{{ app_name }}</h1>
+        <p class="subtitle">Paper trading educacional · v{{ version }} · SQLite/API</p>
+      </div>
+    </div>
+    <div class="badges">
+      <span class="badge badge-safe">SEM DINHEIRO REAL</span>
+      <span class="badge badge-broker">{{ broker }}</span>
+      <span class="badge badge-muted">TRADING_ENABLED={{ trading_enabled }}</span>
+      <span id="health-badge" class="badge badge-muted">…</span>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="card span-2">
+      <h2>Conta Paper</h2>
+      <div class="metrics" id="account-metrics">
+        <div class="metric"><span class="label">Saldo</span><span class="value" id="m-balance">—</span></div>
+        <div class="metric"><span class="label">Equity</span><span class="value" id="m-equity">—</span></div>
+        <div class="metric"><span class="label">PnL realizado</span><span class="value" id="m-pnl">—</span></div>
+        <div class="metric"><span class="label">Posições</span><span class="value" id="m-open">—</span></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Bot Paper</h2>
+      <div id="bot-status" class="status-block">Carregando…</div>
+      <div class="actions">
+        <button id="btn-start" class="btn btn-primary">Start paper</button>
+        <button id="btn-stop" class="btn">Stop</button>
+        <button id="btn-tick" class="btn">Tick único</button>
+        <button id="btn-kill" class="btn btn-danger">Emergency stop</button>
+        <button id="btn-reset-kill" class="btn">Reset emergency</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Mercado</h2>
+      <form id="collect-form" class="form-row">
+        <input id="symbol" type="text" value="BTCUSDT" maxlength="20" />
+        <select id="interval">
+          <option value="1m">1m</option>
+          <option value="5m">5m</option>
+          <option value="15m">15m</option>
+          <option value="1h" selected>1h</option>
+          <option value="4h">4h</option>
+          <option value="1d">1d</option>
+        </select>
+        <button type="submit" class="btn btn-primary">Coletar candles</button>
+      </form>
+      <p id="price-line" class="muted">Preço: —</p>
+      <p id="market-status" class="muted">Mercado: —</p>
+      <div class="actions">
+        <button id="btn-signal" class="btn">Gerar sinal EMA</button>
+        <button id="btn-backtest" class="btn">Backtest</button>
+      </div>
+      <pre id="market-out" class="code-out">Aguardando ação…</pre>
+    </section>
+
+    <section class="card span-2">
+      <h2>Posições abertas</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Símbolo</th>
+              <th>Qtd</th>
+              <th>Entrada</th>
+              <th>Mark</th>
+              <th>PnL</th>
+              <th>SL / TP</th>
+            </tr>
+          </thead>
+          <tbody id="positions-body">
+            <tr><td colspan="6" class="muted">Nenhuma posição</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card span-2">
+      <h2>Ordens recentes</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Símbolo</th>
+              <th>Side</th>
+              <th>Status</th>
+              <th>Qtd</th>
+              <th>Preço</th>
+            </tr>
+          </thead>
+          <tbody id="orders-body">
+            <tr><td colspan="6" class="muted">Nenhuma ordem</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card span-2">
+      <h2>Logs / eventos</h2>
+      <ul id="logs-list" class="log-list">
+        <li class="muted">Sem eventos</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>
+      Plataforma educacional. Não envia ordens reais à Binance.
+      Spot público · PaperBroker · sem Futures · sem margem · sem alavancagem.
+      API: <a href="/docs">/docs</a> · Health: <a href="/health">/health</a>
+    </p>
+  </footer>
+
+  <script src="/static/js/dashboard.js"></script>
+</body>
+</html>
