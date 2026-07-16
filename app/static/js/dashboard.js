@@ -737,6 +737,32 @@ async function refreshAgentLive() {
       }
     }
 
+    const pick = live.agent?.picked || live.picked;
+    const top = live.agent?.universe_top || live.universe_top || [];
+    if ($("universe-pick")) {
+      if (pick?.symbol) {
+        $("universe-pick").textContent =
+          `Escolhido: ${pick.symbol} · score ${pick.score ?? "—"} · micro ${pick.micro_return_pct ?? "—"}%`;
+      } else if (pick?.reason) {
+        $("universe-pick").textContent = `Universo: ${pick.reason}`;
+      } else {
+        $("universe-pick").textContent = "Universo: aguardando scan…";
+      }
+    }
+    if ($("universe-rank")) {
+      if (!top.length) {
+        $("universe-rank").textContent = "—";
+      } else {
+        $("universe-rank").innerHTML = top
+          .slice(0, 8)
+          .map((r) => {
+            const ok = r.eligible ? "✓" : "·";
+            return `<div><span class="k">${ok} ${r.symbol}</span><span class="v">${Number(r.score || 0).toFixed(1)} · ${r.micro_return_pct}%</span></div>`;
+          })
+          .join("");
+      }
+    }
+
     const feed = $("agent-feed");
     if (!live.live_feed?.length) {
       feed.innerHTML = `<li class="dim">${live.hint || "Start o agente para ver o feed"}</li>`;
@@ -752,6 +778,7 @@ async function refreshAgentLive() {
         else if (e.event === "thinking") evClass = "ev";
         else if (["risk", "filtered", "skip_duplicate"].includes(e.event)) evClass = "ev risk";
         else if (["error", "order_reject"].includes(e.event)) evClass = "ev error";
+        else if (e.event === "universe_pick" || e.event === "universe") evClass = "ev fill";
         return `<li><span class="ts">${ts}</span><span class="${evClass}">${e.event}</span>${detail}</li>`;
       })
       .join("");
@@ -1015,17 +1042,28 @@ if ($("btn-save-config")) {
   });
 }
 
+if ($("btn-scan-universe")) {
+  $("btn-scan-universe").addEventListener("click", async () => {
+    try {
+      $("market-out").textContent = "Scanning top 20 USDT…";
+      const r = await api("/api/agent/universe?force=true");
+      $("market-out").textContent = JSON.stringify(r, null, 2);
+      await refreshAgentLive();
+    } catch (e) {
+      alert(e.message);
+    }
+  });
+}
+
 $("btn-start").addEventListener("click", async () => {
   try {
-    // Always bind agent to chart pair + current risk config before start
+    // Interval only — universe scanner picks symbol (selective micro-BT > 0)
     await saveBotConfig({
-      symbol: currentSymbol(),
       interval: $("interval").value,
     });
     const r = await api("/api/bot/start-paper", {
       method: "POST",
       body: JSON.stringify({
-        symbol: currentSymbol(),
         interval: $("interval").value,
       }),
     });
@@ -1037,6 +1075,11 @@ $("btn-start").addEventListener("click", async () => {
       null,
       2
     );
+    try {
+      await api("/api/agent/universe?force=true");
+    } catch {
+      /* scan soft-fail */
+    }
     await refreshAll();
   } catch (e) {
     alert(e.message);

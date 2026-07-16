@@ -79,12 +79,18 @@
       <div class="side-block">
         <div class="side-label">Agente no par</div>
         <div class="agent-pair" id="agent-pair-label">BTCUSDT · 15m</div>
+        <div class="bal-sub" id="universe-pick">Universo: —</div>
         <button id="btn-apply-pair" class="btn" type="button" title="Copia o par/intervalo do gráfico para o agente">Usar par do gráfico</button>
+        <button id="btn-scan-universe" class="btn" type="button">Scan top 20 USDT</button>
         <button id="btn-start" class="btn btn-green" type="button">Start agente</button>
         <button id="btn-stop" class="btn" type="button">Stop</button>
         <button id="btn-tick" class="btn" type="button">Tick (1 ciclo)</button>
         <button id="btn-kill" class="btn btn-red" type="button">Emergency</button>
         <button id="btn-reset-kill" class="btn" type="button">Reset emergency</button>
+      </div>
+      <div class="side-block">
+        <div class="side-label">Ranking universo (seletivo micro-BT&gt;0)</div>
+        <div class="wallet-list" id="universe-rank">—</div>
       </div>
 
       <div class="side-block">
@@ -357,6 +363,6 @@
       </section>
     </div>
   </div>
-  <script src="/static/js/dashboard.js?v=7"></script>
+  <script src="/static/js/dashboard.js?v=8"></script>
 </body>
 </html>
