@@ -724,6 +724,37 @@ async function refreshAgentLive() {
     updateStats(m, perf);
     renderThinking(live.thinking || live.agent?.thinking);
 
+    // Chosen-pair banner (top of main)
+    const banner = $("agent-banner");
+    const pickB = live.agent?.picked || live.picked;
+    if (banner) {
+      const sym = $("ab-symbol");
+      const sc = $("ab-score");
+      const mc = $("ab-micro");
+      const stt = $("ab-status");
+      const rs = $("ab-reason");
+      if (pickB?.symbol) {
+        banner.classList.remove("empty");
+        sym.textContent = pickB.symbol;
+        sc.textContent = Number(pickB.score ?? 0).toFixed(1);
+        mc.textContent = `${pickB.micro_return_pct ?? "—"}%`;
+        stt.textContent = "operando";
+        rs.textContent =
+          pickB.reason ||
+          `Seletivo micro-BT>0 · score mín ${live.min_pick_score ?? 55}`;
+      } else {
+        banner.classList.add("empty");
+        sym.textContent = "—";
+        sc.textContent = "—";
+        mc.textContent = "—";
+        stt.textContent = "sem par elegível";
+        rs.textContent =
+          (pickB?.reason ||
+            "Universo sem edge no filtro seletivo (micro-BT>0). Aguarde próximo scan.") +
+          " · Start/Scan roda a cada BOT_SCAN_MINUTES.";
+      }
+    }
+
     const sig = live.agent?.last_signal;
     if ($("last-signal")) {
       if (sig) {
