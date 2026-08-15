@@ -34,9 +34,7 @@ def _is_leveraged_or_junk(symbol: str, base: str) -> bool:
     for tag in ("UP", "DOWN", "BULL", "BEAR"):
         if b.endswith(tag) and len(b) > len(tag):
             return True
-    if u.endswith("UPUSDT") or u.endswith("DOWNUSDT"):
-        return True
-    return False
+    return bool(u.endswith("UPUSDT") or u.endswith("DOWNUSDT"))
 
 
 async def top_usdt_by_volume(

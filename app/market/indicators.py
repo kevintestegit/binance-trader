@@ -5,8 +5,8 @@ No NumPy/Pandas on the financial path. Lists passed in are never mutated.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from decimal import ROUND_HALF_UP, Decimal
-from typing import Sequence
 
 from app.domain.candles import Candle
 
@@ -106,7 +106,7 @@ def sma(prices: Sequence[Decimal], period: int) -> list[Decimal | None]:
 
 
 def rsi(prices: Sequence[Decimal], period: int = 14) -> list[Decimal | None]:
-    """Wilder RSI (0–100). Seed = average gain/loss of first ``period`` changes."""
+    """Wilder RSI (0-100). Seed = average gain/loss of first ``period`` changes."""
     if period < 1:
         raise ValueError("RSI period must be >= 1")
     n = len(prices)

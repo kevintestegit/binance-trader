@@ -1,6 +1,6 @@
 """Backtest engine unit tests — no look-ahead, Decimal path."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -36,7 +36,7 @@ def test_rejects_duplicate_candles(sample_candles) -> None:
         strategy=EmaCrossStrategy(fast_period=5, slow_period=12, use_confirmations=False),
         initial_capital=Decimal("10000"),
     )
-    bad = list(sample_candles) + [sample_candles[0]]
+    bad = [*list(sample_candles), sample_candles[0]]
     with pytest.raises(ValueError, match="Duplicate"):
         engine.run(bad)
 
@@ -52,7 +52,7 @@ def test_rejects_empty() -> None:
 
 def test_look_ahead_signal_not_same_bar_close() -> None:
     """Signal on bar N must not fill at bar N close (fill at N+1 open)."""
-    base = datetime(2024, 1, 1, tzinfo=timezone.utc)
+    base = datetime(2024, 1, 1, tzinfo=UTC)
     # Craft a series: long down then sharp up to force a late bullish cross
     prices = [Decimal(str(100 - i)) for i in range(30)]
     prices += [Decimal(str(70 + i * 2)) for i in range(20)]

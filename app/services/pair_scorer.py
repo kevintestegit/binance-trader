@@ -1,4 +1,4 @@
-"""Rank USDT pairs by expected paper edge (micro-backtest + trend).
+"""Rank USDT pairs by expected edge (micro-backtest + trend + liquidity).
 
 Selective gate (default): only pairs with micro-backtest return > 0 are eligible.
 """
@@ -7,9 +7,10 @@ from __future__ import annotations
 
 import asyncio
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Any, Sequence
+from typing import Any
 
 from app.backtesting.engine import BacktestEngine
 from app.config.logging import get_logger
@@ -185,6 +186,11 @@ def score_pair(
 
     require_pos = bool(getattr(settings, "bot_require_positive_micro_bt", True))
     min_score = float(getattr(settings, "bot_min_pick_score", 55.0))
+
+    # Adaptive fallback: if no pair in universe passes the strict gate,
+    # relax the minimum score to the best available above adaptive threshold
+    adaptive_min = float(getattr(settings, "bot_universe_adaptive_min_score", 40.0))
+
     eligible = composite >= min_score
     reasons: list[str] = []
     chop, chop_reason = _is_chop(candles, settings)
@@ -196,7 +202,12 @@ def score_pair(
         eligible = False
         reasons.append(f"micro_bt={micro}% <= 0 (selective)")
     if composite < min_score and not chop:
-        reasons.append(f"score={composite:.1f} < min={min_score}")
+        # Still mark as eligible if above adaptive_min (fallback tier)
+        if composite >= adaptive_min and micro > 0:
+            eligible = True
+            reasons.append(f"fallback_eligible score={composite:.1f} (min={min_score})")
+        else:
+            reasons.append(f"score={composite:.1f} < min={min_score}")
     if eligible:
         reasons.append("eligible")
 

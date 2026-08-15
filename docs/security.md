@@ -1,34 +1,52 @@
 # Security — binance-trader
 
-## Primary rule
+## Safety architecture
 
-**This software never trades real money.**
+The platform has **multiple layers of protection** to prevent accidental or unauthorized trading.
 
-| Control | Behavior |
-|---------|----------|
-| No `RealBroker` | Module/class does **not** exist |
-| No signed Binance trading endpoints | Exchange client is public-only |
-| No Futures / margin / leverage | Spot public data only |
-| `REAL_TRADING_ENABLED` | Even if `true`, **RiskManager rejects** (`real_trading_not_supported`) |
-| `TRADING_ENABLED` | Default `false` → all actionable trades rejected (`trading_disabled`) |
-| Default broker | `PaperBroker` only |
+| Layer | Mechanism |
+|-------|-----------|
+| Default state | `TRADING_ENABLED=false` — nothing trades until explicitly enabled |
+| Live opt-in | Triple flag: `EXECUTION_MODE=live` + `REAL_TRADING_ENABLED=true` + `LIVE_TRADING_ACK=I_UNDERSTAND_RISK` |
+| Host allowlist | Live mode only allows `api.binance.com`, `api1-3.binance.com` — no arbitrary endpoints |
+| RiskManager | 10-rule mandatory check before every order (all modes) |
+| Kill switch | Maximum priority halt — overrides everything while active |
+| Stop loss | Mandatory on every new position |
+| Daily loss limit | Bot auto-stops if daily PnL exceeds configured threshold |
+| Max positions | Hard cap on concurrent positions |
 
 ## Safety gates
 
 ### `TRADING_ENABLED` (default: `false`)
 
-Master switch for **paper** activity.
+Master switch for **all** order activity (paper, testnet, and live).
 
-- `false` → RiskManager rejects BUY/SELL before any broker call  
-- `true` → paper simulation allowed (still not real money)
+- `false` → RiskManager rejects every BUY/SELL signal
+- `true` → orders may be placed according to execution mode
 
 ### `REAL_TRADING_ENABLED` (default: `false`)
 
-Must remain `false`.
+Must only be `true` together with `EXECUTION_MODE=live`.
 
-- There is **no** implementation path to send live orders  
-- RiskManager rule order step 3 always rejects if this flag is true  
-- `scripts/check_environment.py` flags it as a failure
+- Without live mode: RiskManager rejects with `real_trading_misconfigured`
+- With live mode: enables real-money order placement on Binance Mainnet
+
+### `LIVE_TRADING_ACK` (default: `""`)
+
+Explicit acknowledgment string: `LIVE_TRADING_ACK=I_UNDERSTAND_RISK`
+
+Required to arm the LiveBroker. Prevents accidental live trading from a misconfigured `.env`.
+
+## Execution mode validation
+
+The `Settings` class validates configuration at startup:
+
+| Scenario | Result |
+|----------|--------|
+| `REAL_TRADING_ENABLED=true` + `EXECUTION_MODE=paper` | ❌ App refuses to start |
+| `EXECUTION_MODE=live` + no keys | ❌ Start rejected with error |
+| `EXECUTION_MODE=live` + triple opt-in | ✅ Orders go to Binance Mainnet |
+| `EXECUTION_MODE=testnet` + wrong host | ❌ App refuses to start |
 
 ## Kill switch
 
@@ -37,52 +55,54 @@ Process-wide, thread-safe (`app/risk/kill_switch.py`):
 | Method | Behavior |
 |--------|----------|
 | `activate(reason)` | Engages maximum-priority halt |
-| `reset(confirm=True)` | Clears only when `confirm=True` |
+| `reset(confirm=True)` | Only clears when `confirm=True` (prevents accidental reset) |
 | `is_active` | Current state |
 | `status()` | Snapshot for API/dashboard |
 
 API:
 
-- `POST /api/bot/emergency-stop`
-- `POST /api/bot/reset-emergency-stop`
+- `POST /api/bot/emergency-stop` — activate kill switch + stop agent
+- `POST /api/bot/reset-emergency-stop` — reset (requires confirm)
 
-While active, RiskManager returns `rule_violated=kill_switch` and the paper loop stops.
+While active, the RiskManager returns `rule_violated=kill_switch` and all trading stops.
 
-## Future AI / automation
+## Incident response
 
-Any future AI agent integrated into this system:
+1. `POST /api/bot/emergency-stop` — immediately halts everything
+2. Inspect logs, `risk_events`, and dashboard
+3. Review positions manually on Binance if live mode
+4. Identify root cause before resetting kill switch
+5. `POST /api/bot/reset-emergency-stop` — only after review
 
-1. **Must not** invent or call a live trading API  
-2. **Must** go through `RiskManager` before `PaperBroker`  
-3. **Must not** store or request Binance API secrets for trading  
-4. **Must** respect kill switch and `TRADING_ENABLED`
+## Network security
 
-Public market data does not require API keys.
+- Default bind: `127.0.0.1:8000` (localhost only)
+- Docker may expose `0.0.0.0:8000` — put auth/TLS in front if internet-facing
+- Outbound: Binance REST API + optional Telegram
+- API keys stored in `.env` only — never hardcoded
 
-## Secrets
+## Secrets management
 
-| Variable | Required? | Notes |
-|----------|-----------|-------|
-| Binance API key/secret | **No** | Not used |
-| `TELEGRAM_BOT_TOKEN` | Optional | Masked via `Settings.masked_dict()` |
+| Variable | Required for live? | Notes |
+|----------|-------------------|-------|
+| `BINANCE_LIVE_API_KEY` | ✅ Yes | Masked in logs |
+| `BINANCE_LIVE_API_SECRET` | ✅ Yes | Masked in logs |
+| `BINANCE_API_KEY` | Only for testnet | Separate from mainnet keys |
+| `TELEGRAM_BOT_TOKEN` | Optional | Masked in logs |
 | DB password | Only for PostgreSQL | Prefer secrets manager on VMs |
 
-Copy `.env.example` → `.env`. Never commit `.env`.
+## Recommended practices for live trading
 
-## Network surface
-
-- Default bind: `127.0.0.1:8000` (local)  
-- Docker may expose `0.0.0.0:8000` — put auth/TLS in front if internet-facing  
-- Outbound: Binance public REST + optional Telegram  
-
-## Incident response (paper)
-
-1. `POST /api/bot/emergency-stop`  
-2. `POST /api/bot/stop`  
-3. Inspect logs / `risk_events` / dashboard  
-4. Reset emergency only after review  
+1. **Use a dedicated Binance API key** with strict IP whitelist
+2. **Start with small position sizes** (e.g., `MAX_POSITION_PERCENT=0.02`)
+3. **Monitor the dashboard** during the first hours of live operation
+4. **Test thoroughly with paper/testnet** before going live
+5. **Keep the kill switch accessible** (dashboard bookmark, API script)
+6. **Use a stable internet connection** or VPS
+7. **Set realistic stop losses** — markets can move fast
 
 ## Disclaimer
 
-Educational software. Cryptocurrency markets involve substantial risk of loss.  
-Do not use this codebase to operate real capital.
+Cryptocurrency markets involve substantial risk of loss.  
+You can lose **all** of your invested capital.  
+This software is provided "as is" — use at your own risk.

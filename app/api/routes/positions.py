@@ -60,16 +60,8 @@ async def account(broker: BrokerDep, exchange: ExchangeDep) -> dict[str, object]
             marks[p.symbol] = p.entry_price
 
     balance = await broker.get_balance()
-    equity = (
-        await broker.get_equity(marks)  # type: ignore[attr-defined]
-        if hasattr(broker, "get_equity")
-        else balance
-    )
-    daily = (
-        await broker.get_daily_pnl()  # type: ignore[attr-defined]
-        if hasattr(broker, "get_daily_pnl")
-        else Decimal("0")
-    )
+    equity = await broker.get_equity(marks) if hasattr(broker, "get_equity") else balance
+    daily = await broker.get_daily_pnl() if hasattr(broker, "get_daily_pnl") else Decimal("0")
     snap = broker.snapshot() if hasattr(broker, "snapshot") else {"broker": broker.name}
     return {
         **snap,
@@ -174,6 +166,86 @@ async def place_paper_order(
         "broker": "PaperBroker",
         "real_trading": False,
         "note": "Order simulated locally — nothing sent to Binance trading API",
+    }
+
+
+@router.get("/history")
+async def position_history(
+    session: SessionDep,
+    limit: int = Query(default=50, ge=1, le=200),
+) -> dict[str, object]:
+    """Closed trades with realized PnL — the bot's actual track record."""
+    from app.storage.models import PositionModel
+
+    result = await session.execute(
+        select(PositionModel)
+        .where(PositionModel.status == "CLOSED")
+        .order_by(PositionModel.closed_at.desc())
+        .limit(limit)
+    )
+    rows = result.scalars().all()
+    trades = []
+    for r in rows:
+        pnl = r.realized_pnl
+        cost = r.entry_price * r.quantity
+        pnl_pct = (
+            (pnl / cost * 100).quantize(Decimal("0.01")) if pnl is not None and cost > 0 else None
+        )
+        duration = None
+        if r.closed_at and r.opened_at:
+            duration = int((r.closed_at - r.opened_at).total_seconds())
+        trades.append(
+            {
+                "symbol": r.symbol,
+                "quantity": str(r.quantity),
+                "entry_price": str(r.entry_price),
+                "exit_price": str(r.exit_price) if r.exit_price is not None else None,
+                "stop_loss": str(r.stop_loss) if r.stop_loss is not None else None,
+                "take_profit": str(r.take_profit) if r.take_profit is not None else None,
+                "realized_pnl": str(pnl) if pnl is not None else None,
+                "pnl_pct": str(pnl_pct) if pnl_pct is not None else None,
+                "duration_seconds": duration,
+                "opened_at": r.opened_at.isoformat() if r.opened_at else None,
+                "closed_at": r.closed_at.isoformat() if r.closed_at else None,
+            }
+        )
+    total_pnl = sum((p for p in (r.realized_pnl for r in rows) if p is not None), Decimal("0"))
+    total_pnl = total_pnl.quantize(Decimal("0.01"))
+    wins = sum(1 for r in rows if r.realized_pnl is not None and r.realized_pnl > 0)
+    losses = sum(1 for r in rows if r.realized_pnl is not None and r.realized_pnl < 0)
+    return {
+        "count": len(trades),
+        "trades": trades,
+        "total_pnl": str(total_pnl),
+        "wins": wins,
+        "losses": losses,
+        "win_rate_pct": round(100.0 * wins / len(trades), 1) if trades else None,
+    }
+
+
+@router.get("/equity")
+async def equity_curve(
+    session: SessionDep,
+    limit: int = Query(default=200, ge=10, le=2000),
+) -> dict[str, object]:
+    """Balance over time (account snapshots) for the equity chart."""
+    from app.storage.models import AccountSnapshotModel
+
+    result = await session.execute(
+        select(AccountSnapshotModel).order_by(AccountSnapshotModel.id.desc()).limit(limit)
+    )
+    rows = list(result.scalars().all())
+    rows.reverse()
+    return {
+        "count": len(rows),
+        "points": [
+            {
+                "time": r.created_at.isoformat() if r.created_at else None,
+                "balance": str(r.quote_balance.quantize(Decimal("0.01"))),
+                "equity": str(r.equity.quantize(Decimal("0.01"))),
+            }
+            for r in rows
+        ],
     }
 
 

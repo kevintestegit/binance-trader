@@ -1,6 +1,6 @@
 """Domain model unit tests (Phase 2)."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
@@ -86,7 +86,7 @@ def test_candle_from_binance_kline() -> None:
 
 
 def test_candle_rejects_high_below_low() -> None:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     with pytest.raises(ValueError, match="high"):
         Candle(
             symbol="BTCUSDT",

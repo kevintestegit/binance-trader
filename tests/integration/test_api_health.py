@@ -25,7 +25,7 @@ async def test_safety(client) -> None:
     res = await client.get("/api/safety")
     assert res.status_code == 200
     data = res.json()
-    assert data["real_trading_supported"] is False
+    assert data["real_trading_supported"] is True
     assert data["futures_supported"] is False
 
 

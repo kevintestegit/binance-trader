@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/css/dashboard.css?v=9" />
-  <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+  <script src="/static/vendor/lightweight-charts.js"></script>
 </head>
 <body>
   <div class="shell">
@@ -280,35 +280,35 @@
           <div class="panel-h">Config do agente (edge)</div>
           <div class="cfg-grid">
             <label>EMA fast
-              <input id="cfg-ema-fast" type="number" min="2" max="100" value="12" />
+              <input id="cfg-ema-fast" type="number" min="2" max="100" value="3" />
             </label>
             <label>EMA slow
-              <input id="cfg-ema-slow" type="number" min="3" max="300" value="26" />
+              <input id="cfg-ema-slow" type="number" min="3" max="300" value="5" />
             </label>
             <label>Tendência EMA
-              <input id="cfg-trend" type="number" min="10" max="500" value="50" />
+              <input id="cfg-trend" type="number" min="10" max="500" value="20" />
             </label>
             <label>Poll (s)
-              <input id="cfg-poll" type="number" min="5" max="300" value="10" />
+              <input id="cfg-poll" type="number" min="1" max="300" value="2" />
             </label>
             <label>Posição máx %
-              <input id="cfg-pos" type="text" value="0.12" />
+              <input id="cfg-pos" type="text" value="0.50" />
             </label>
             <label>Stop loss %
-              <input id="cfg-sl" type="text" value="0.015" />
+              <input id="cfg-sl" type="text" value="0.004" />
             </label>
             <label>Take profit %
-              <input id="cfg-tp" type="text" value="0.045" />
+              <input id="cfg-tp" type="text" value="0.006" />
             </label>
             <label>Força mín.
               <select id="cfg-strength">
-                <option value="MODERATE" selected>MODERATE</option>
+                <option value="WEAK" selected>WEAK (mais trades)</option>
+                <option value="MODERATE">MODERATE</option>
                 <option value="STRONG">STRONG</option>
-                <option value="WEAK">WEAK (mais trades)</option>
               </select>
             </label>
             <label class="chk">
-              <input id="cfg-confirm" type="checkbox" checked />
+              <input id="cfg-confirm" type="checkbox" />
               Confirmações (tendência/RSI/volume)
             </label>
           </div>
@@ -364,6 +364,35 @@
               </tbody>
             </table>
           </div>
+        </div>
+      </section>
+
+      <section class="split">
+        <div class="panel">
+          <div class="panel-h">Histórico de trades (fechados)</div>
+          <div class="table-wrap tall-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Par</th>
+                  <th>Entry</th>
+                  <th>Exit</th>
+                  <th>PnL</th>
+                  <th>%</th>
+                  <th>Duração</th>
+                </tr>
+              </thead>
+              <tbody id="history-body">
+                <tr><td colspan="6" class="dim">Nenhum trade fechado</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="dim" id="history-total">—</div>
+        </div>
+        <div class="panel">
+          <div class="panel-h">Equity (saldo ao longo do tempo)</div>
+          <div class="equity-chart" id="equity-chart"></div>
+          <div class="dim" id="equity-summary">—</div>
         </div>
       </section>
 

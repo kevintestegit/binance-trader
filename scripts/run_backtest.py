@@ -34,7 +34,7 @@ from app.strategies.ema_cross import EmaCrossStrategy
 
 async def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Educational paper backtest (Decimal, no real trading)"
+        description="Backtest EMA crossover strategy (Decimal, no look-ahead bias)"
     )
     parser.add_argument("--symbol", default="BTCUSDT")
     parser.add_argument("--interval", default="1h")
@@ -91,7 +91,7 @@ async def main() -> int:
     await dispose_engine()
 
     print("=" * 60)
-    print("BACKTEST RESULT (educational simulation)")
+    print("BACKTEST RESULT (simulation — past performance does not guarantee future results)")
     print("=" * 60)
     print(f"Strategy : {result.strategy}")
     print(f"Symbol   : {result.symbol}")

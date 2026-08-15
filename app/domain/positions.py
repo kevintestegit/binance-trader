@@ -6,20 +6,20 @@ All monetary fields use :class:`~decimal.Decimal`.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 from uuid import uuid4
 
 
-class PositionSide(str, Enum):
-    """Position side. Spot educational bot is long-only in this version."""
+class PositionSide(StrEnum):
+    """Position side. Spot trading — long-only in this version."""
 
     LONG = "LONG"
 
 
-class PositionStatus(str, Enum):
+class PositionStatus(StrEnum):
     OPEN = "OPEN"
     CLOSED = "CLOSED"
 
@@ -44,7 +44,7 @@ class Position:
     exit_price: Decimal | None = None
     realized_pnl: Decimal | None = None
     position_id: str = field(default_factory=lambda: str(uuid4()))
-    opened_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    opened_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     closed_at: datetime | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
 
@@ -104,7 +104,7 @@ class Position:
         self.exit_price = exit_price
         self.realized_pnl = pnl
         self.status = PositionStatus.CLOSED
-        self.closed_at = datetime.now(timezone.utc)
+        self.closed_at = datetime.now(UTC)
         return pnl
 
     def should_stop_loss(self, mark_price: Decimal) -> bool:

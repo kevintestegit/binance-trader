@@ -1,7 +1,7 @@
 .PHONY: help install install-dev run collect backtest check test lint typecheck migrate migrate-new clean env
 
 help:
-	@echo "binance-trader — educational paper trading only (NO real money)"
+	@echo "binance-trader — paper/testnet/live trading platform"
 	@echo ""
 	@echo "  make env           Copy .env.example -> .env if missing"
 	@echo "  make install       Install runtime dependencies"

@@ -1,30 +1,29 @@
-"""Order domain models for paper trading only.
+"""Order domain models for all execution modes (paper, testnet, live).
 
-All monetary fields use :class:`~decimal.Decimal`. There is no path from this
-model to a live exchange order API.
+All monetary fields use :class:`~decimal.Decimal`.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 from uuid import uuid4
 
 
-class OrderSide(str, Enum):
+class OrderSide(StrEnum):
     BUY = "BUY"
     SELL = "SELL"
 
 
-class OrderType(str, Enum):
+class OrderType(StrEnum):
     MARKET = "MARKET"
     LIMIT = "LIMIT"
 
 
-class OrderStatus(str, Enum):
+class OrderStatus(StrEnum):
     PENDING = "PENDING"
     FILLED = "FILLED"
     PARTIALLY_FILLED = "PARTIALLY_FILLED"
@@ -34,7 +33,7 @@ class OrderStatus(str, Enum):
 
 @dataclass(slots=True)
 class Order:
-    """Paper order representation.
+    """Order representation for all execution modes.
 
     Monetary fields (quantity, price, filled_*, fee, quote_amount) are always
     :class:`~decimal.Decimal`.
@@ -52,8 +51,8 @@ class Order:
     fee: Decimal = Decimal("0")
     fee_asset: str = "USDT"
     client_order_id: str = field(default_factory=lambda: str(uuid4()))
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
-    updated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     rejection_reason: str | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
 
@@ -91,7 +90,7 @@ class Order:
         fee: Decimal = Decimal("0"),
         fee_asset: str = "USDT",
     ) -> None:
-        """Mark the paper order as fully filled at ``fill_price``."""
+        """Mark the order as fully filled at ``fill_price``."""
         if isinstance(fill_price, float) or isinstance(fee, float):
             raise TypeError("fill_price/fee must be Decimal, not float")
         qty = fill_qty if fill_qty is not None else self.quantity
@@ -101,13 +100,13 @@ class Order:
         self.fee = fee
         self.fee_asset = fee_asset
         self.status = OrderStatus.FILLED
-        self.updated_at = datetime.now(timezone.utc)
+        self.updated_at = datetime.now(UTC)
 
     def mark_rejected(self, reason: str) -> None:
-        """Mark the paper order as rejected by risk or broker simulation."""
+        """Mark the order as rejected by risk or broker."""
         self.status = OrderStatus.REJECTED
         self.rejection_reason = reason
-        self.updated_at = datetime.now(timezone.utc)
+        self.updated_at = datetime.now(UTC)
 
     def to_dict(self) -> dict[str, Any]:
         return {

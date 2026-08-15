@@ -2,18 +2,17 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from app.config.settings import Settings
 from app.domain.candles import Candle, Timeframe
 from app.market.universe import _is_leveraged_or_junk
-from app.services.pair_scorer import pick_best, score_pair
-from app.services.pair_scorer import PairScore
+from app.services.pair_scorer import PairScore, pick_best, score_pair
 
 
 def _candle(i: int, close: str, symbol: str = "BTCUSDT") -> Candle:
-    t0 = datetime(2024, 1, 1, tzinfo=timezone.utc) + timedelta(hours=i)
+    t0 = datetime(2024, 1, 1, tzinfo=UTC) + timedelta(hours=i)
     c = Decimal(close)
     return Candle(
         symbol=symbol,

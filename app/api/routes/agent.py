@@ -1,12 +1,16 @@
-"""Live agent visibility — signals, risk, fills, metrics (paper or testnet)."""
+"""Live agent visibility — signals, risk, fills, metrics (all execution modes)."""
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Query
+import contextlib
 
-from app.api.dependencies import SettingsDep
+from fastapi import APIRouter, Query
+from sqlalchemy import func, select
+
+from app.api.dependencies import SessionDep, SettingsDep
 from app.execution.factory import broker_name, get_active_broker
 from app.services.trading_loop import get_trading_loop
+from app.storage.models import OrderModel, PositionModel, SignalModel
 
 router = APIRouter()
 
@@ -35,18 +39,14 @@ async def agent_live(
             marks[p.symbol] = p.entry_price
             # Prefer last mark from agent if same symbol
             if st.get("last_mark_price") and p.symbol == settings.bot_symbol.upper():
-                try:
+                with contextlib.suppress(Exception):
                     marks[p.symbol] = Decimal(str(st["last_mark_price"]))
-                except Exception:
-                    pass
-            try:
+            with contextlib.suppress(Exception):
                 unreal += p.unrealized_pnl(marks[p.symbol])
-            except Exception:
-                pass
             positions.append(p.to_dict(marks.get(p.symbol)))
         if hasattr(broker, "get_equity"):
             try:
-                equity = str(await broker.get_equity(marks))  # type: ignore[misc]
+                equity = str(await broker.get_equity(marks))
             except Exception:
                 equity = balance
         else:
@@ -64,8 +64,8 @@ async def agent_live(
     return {
         "execution_mode": settings.execution_mode,
         "broker": broker_name(settings),
-        "real_money": False,
-        "real_trading": False,
+        "real_money": settings.execution_mode == "live" and settings.live_orders_armed,
+        "real_trading": settings.execution_mode == "live",
         "agent": st,
         "live_feed": loop.live_feed(limit=limit),
         "thoughts": loop.thoughts(limit=min(limit, 20)),
@@ -78,17 +78,54 @@ async def agent_live(
         "hint": (
             "Testnet: keys from https://testnet.binance.vision — fake funds only."
             if settings.is_testnet_mode
-            else "Paper: local simulation only."
+            else "Paper: local simulation — no real money."
+            if settings.execution_mode == "paper"
+            else "LIVE MODE: orders go to Binance Mainnet (real money)."
         ),
     }
 
 
 @router.get("/metrics")
-async def agent_metrics() -> dict[str, object]:
+async def agent_metrics(
+    settings: SettingsDep,
+    session: SessionDep,
+) -> dict[str, object]:
     loop = get_trading_loop()
     st = loop.status()
+    metrics = dict(st.get("metrics") or {})
+    # Persistent history from DB (survives restarts) — session counters only
+    # cover the current agent run.
+    rows = await session.execute(
+        select(SignalModel.action, func.count(SignalModel.id)).group_by(SignalModel.action)
+    )
+    counts: dict[str, int] = {action: int(count) for action, count in rows.all()}
+    metrics["signals_buy"] = int(counts.get("BUY", 0))
+    metrics["signals_sell"] = int(counts.get("SELL", 0))
+    metrics["signals_hold"] = int(counts.get("HOLD", 0))
+    filled = await session.scalar(
+        select(func.count(OrderModel.id)).where(OrderModel.status == "FILLED")
+    )
+    metrics["orders_filled"] = int(filled or 0)
+    wins = await session.scalar(
+        select(func.count(PositionModel.id)).where(
+            PositionModel.status == "CLOSED", PositionModel.realized_pnl > 0
+        )
+    )
+    losses = await session.scalar(
+        select(func.count(PositionModel.id)).where(
+            PositionModel.status == "CLOSED", PositionModel.realized_pnl < 0
+        )
+    )
+    metrics["wins"] = int(wins or 0)
+    metrics["losses"] = int(losses or 0)
+    total_pnl = await session.scalar(
+        select(func.coalesce(func.sum(PositionModel.realized_pnl), 0)).where(
+            PositionModel.status == "CLOSED"
+        )
+    )
+    metrics["realized_pnl"] = str(total_pnl)
     return {
-        "metrics": st.get("metrics"),
+        "metrics": metrics,
         "running": st.get("running"),
         "execution_mode": st.get("execution_mode"),
         "broker": st.get("broker"),
@@ -96,7 +133,7 @@ async def agent_metrics() -> dict[str, object]:
         "last_signal": st.get("last_signal"),
         "last_decision": st.get("last_decision"),
         "last_order": st.get("last_order"),
-        "real_money": False,
+        "real_money": settings.execution_mode == "live" and settings.live_orders_armed,
     }
 
 
@@ -120,6 +157,6 @@ async def agent_universe(
         "ranking": ranking,
         "disclaimer": (
             "Score is a heuristic on past bars — not a guarantee of profit. "
-            "Paper only until live is explicitly armed."
+            "Risk management is always applied before execution."
         ),
     }

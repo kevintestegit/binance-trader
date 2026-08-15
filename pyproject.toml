@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "binance-trader"
 version = "0.1.0"
-description = "Educational Binance Spot paper-trading platform (no real money trading)"
+description = "Algorithmic trading platform for Binance Spot — paper, testnet, and live modes"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
@@ -36,6 +36,7 @@ dependencies = [
     "python-dotenv>=1.0.0",
     "jinja2>=3.1.4",
     "python-multipart>=0.0.17",
+    "websockets>=12.0",
 ]
 
 [project.optional-dependencies]
@@ -73,6 +74,10 @@ ignore = ["E501"]
 [tool.ruff.lint.isort]
 known-first-party = ["app"]
 
+[tool.ruff.lint.per-file-ignores]
+"scripts/*.py" = ["E402"]  # sys.path bootstrap before app imports
+"tests/**" = ["B017"]  # tests may assert broad exceptions intentionally
+
 [tool.mypy]
 python_version = "3.11"
 strict = true
@@ -81,10 +86,6 @@ warn_unused_configs = true
 disallow_untyped_defs = true
 packages = ["app"]
 exclude = ["migrations", "tests", "scripts"]
-
-[[tool.mypy.overrides]]
-module = ["pandas.*", "numpy.*"]
-ignore_missing_imports = true
 
 [tool.coverage.run]
 source = ["app"]

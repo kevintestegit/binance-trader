@@ -1,15 +1,18 @@
-"""Automated agent loop: market → strategy → risk → paper/testnet broker.
+"""Automated agent loop: market → strategy → risk → broker.
 
 Modes:
 - paper: local PaperBroker simulation
-- testnet: Binance Spot Testnet (fake funds, real API) — never mainnet real money
+- testnet: Binance Spot Testnet (fake funds, real API)
+- live: Binance Mainnet (real money — requires triple opt-in)
 """
 
 from __future__ import annotations
 
 import asyncio
+import contextlib
+import time
 from collections import deque
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -18,6 +21,7 @@ from app.config.settings import Settings, get_settings
 from app.domain.orders import OrderSide
 from app.domain.signals import SignalAction, SignalStrength
 from app.exchange.binance_rest import BinancePublicClient
+from app.exchange.binance_ws import BinanceWebSocketClient
 from app.execution.factory import broker_name, get_active_broker
 from app.market.collector import CandleCollector
 from app.market.indicators import atr_percent
@@ -28,6 +32,7 @@ from app.risk.manager import RiskManager
 from app.services.pair_scorer import pick_best, rank_universe
 from app.storage.database import async_session_factory
 from app.storage.models import RiskEventModel, SignalModel
+from app.storage.repositories import AccountRepository
 from app.strategies.ema_cross import EmaCrossStrategy
 
 logger = get_logger(__name__)
@@ -41,7 +46,7 @@ _ZERO = Decimal("0")
 
 
 class TradingLoop:
-    """Background agent: collect → signal → risk → execute (paper or testnet)."""
+    """Background agent: collect → signal → risk → execute (any mode)."""
 
     def __init__(self, settings: Settings | None = None) -> None:
         self.settings = settings or get_settings()
@@ -49,6 +54,8 @@ class TradingLoop:
         self._running = False
         self._live_feed: deque[dict[str, Any]] = deque(maxlen=100)
         self._thoughts: deque[dict[str, Any]] = deque(maxlen=40)
+        self._last_snapshot_ts = 0.0
+        self._last_hold_reason: str | None = None
         self._metrics: dict[str, Any] = {
             "iterations": 0,
             "signals_buy": 0,
@@ -99,6 +106,10 @@ class TradingLoop:
         self._universe_ranking: list[dict[str, Any]] = []
         self._picked: dict[str, Any] | None = None
         self._bars_in_position: int = 0
+        # WebSocket real-time prices
+        self._ws_client: BinanceWebSocketClient | None = None
+        self._stop_check_task: asyncio.Task[None] | None = None
+        self._ws_mark_price: Decimal | None = None
 
     def _build_strategy(self) -> EmaCrossStrategy:
         s = self.settings
@@ -131,7 +142,7 @@ class TradingLoop:
     def _push_feed(self, event: str, payload: dict[str, Any]) -> None:
         self._live_feed.appendleft(
             {
-                "ts": datetime.now(timezone.utc).isoformat(),
+                "ts": datetime.now(UTC).isoformat(),
                 "event": event,
                 **payload,
             }
@@ -140,7 +151,7 @@ class TradingLoop:
     def _think(self, steps: list[str], *, decision: str, summary: str) -> dict[str, Any]:
         """Record human-readable agent reasoning for the dashboard."""
         thought = {
-            "ts": datetime.now(timezone.utc).isoformat(),
+            "ts": datetime.now(UTC).isoformat(),
             "symbol": self.settings.bot_symbol,
             "interval": self.settings.bot_interval,
             "summary": summary,
@@ -226,10 +237,12 @@ class TradingLoop:
             "poll_seconds": self.settings.bot_poll_seconds,
             "broker": broker_name(self.settings),
             "mode": mode,
-            "real_trading": False,
-            "real_money": False,
+            "real_trading": mode == "live",
+            "real_money": mode == "live" and self.settings.live_orders_armed,
             "venue_note": (
-                "Binance Spot Testnet (fake funds)"
+                "Binance Mainnet — REAL MONEY"
+                if mode == "live"
+                else "Binance Spot Testnet (fake funds)"
                 if mode == "testnet"
                 else "Local PaperBroker simulation"
             ),
@@ -268,12 +281,12 @@ class TradingLoop:
             equity = bal
             if hasattr(broker, "get_equity"):
                 try:
-                    equity = await broker.get_equity({})  # type: ignore[misc]
+                    equity = await broker.get_equity({})
                 except Exception:
                     equity = bal
             self._initial_quote_balance = Decimal(str(bal))
             self._initial_equity = Decimal(str(equity))
-            self._session_started_at = datetime.now(timezone.utc).isoformat()
+            self._session_started_at = datetime.now(UTC).isoformat()
             self._push_feed(
                 "session_start",
                 {
@@ -287,6 +300,121 @@ class TradingLoop:
             )
         except Exception as exc:
             logger.warning("Could not capture session start balance: %s", exc)
+
+    async def _start_websocket(self) -> None:
+        """Start the WebSocket client for real-time prices.
+
+        Auto-detects testnet/mainnet WebSocket URL based on execution mode.
+        The callback checks ``settings.bot_symbol`` dynamically so it works
+        even when the pair changes via :meth:`rescan_universe`.
+        """
+        if not bool(getattr(self.settings, "ws_enabled", True)):
+            return
+        if self._ws_client is not None:
+            return
+
+        symbol = self.settings.bot_symbol.upper()
+        max_reconnect = getattr(self.settings, "ws_max_reconnect_delay", 60.0)
+
+        # Auto-detect testnet vs mainnet WebSocket URL
+        if self.settings.is_testnet_mode:
+            ws_url = "wss://testnet.binance.vision:9443"
+        else:
+            ws_url = getattr(self.settings, "ws_base_url", "wss://stream.binance.com:9443")
+
+        self._ws_client = BinanceWebSocketClient(
+            symbols=[symbol],
+            base_url=ws_url,
+            max_reconnect_delay=max_reconnect,
+        )
+
+        # Callback: uses dynamic symbol from settings (supports universe rescans)
+        def _on_price(sym: str, price: Decimal) -> None:
+            active = self.settings.bot_symbol.upper()
+            if sym.upper() == active:
+                self._ws_mark_price = price
+
+        self._ws_client.add_callback(_on_price)
+        await self._ws_client.start()
+
+        # Wait briefly for first price
+        for _ in range(10):
+            p = await self._ws_client.get_price(symbol)
+            if p is not None:
+                self._ws_mark_price = p
+                logger.info(
+                    "WebSocket initial price %s = %s (url=%s)",
+                    symbol,
+                    p,
+                    ws_url,
+                )
+                break
+            await asyncio.sleep(0.3)
+
+    async def _stop_websocket(self) -> None:
+        """Stop the WebSocket client."""
+        if self._stop_check_task is not None:
+            self._stop_check_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await self._stop_check_task
+            self._stop_check_task = None
+        if self._ws_client is not None:
+            await self._ws_client.stop()
+            self._ws_client = None
+
+    async def _run_stop_check_loop(self) -> None:
+        """Fast loop (every ~2s) checking stops using WebSocket prices.
+
+        This runs between main iterations so that stop-loss/take-profit
+        is triggered promptly instead of waiting for the next candle close.
+
+        Records metrics directly since the main ``_iteration()`` will not
+        process these stops (the position will already be closed by then).
+        """
+        while self._running:
+            try:
+                if self.kill_switch.is_active:
+                    break
+                if self._ws_mark_price is not None:
+                    broker = get_active_broker(self.settings)
+                    if hasattr(broker, "check_stops"):
+                        stops = await broker.check_stops(
+                            {self.settings.bot_symbol.upper(): self._ws_mark_price}
+                        )
+                        # Sync OCO positions in fast loop (no-op on brokers without OCO)
+                        if hasattr(broker, "sync_oco_positions"):
+                            await broker.sync_oco_positions()
+                        for so in stops:
+                            self._metrics["orders_filled"] = (
+                                int(self._metrics.get("orders_filled", 0)) + 1
+                            )
+                            meta = getattr(so, "metadata", None) or {}
+                            reason = str(meta.get("trigger", "SL/TP"))
+                            rpnl = meta.get("realized_pnl")
+                            if reason == "take_profit":
+                                self._metrics["tp_hits"] = int(self._metrics.get("tp_hits", 0)) + 1
+                                self._metrics["wins"] = int(self._metrics.get("wins", 0)) + 1
+                            elif reason == "stop_loss":
+                                self._metrics["stop_hits"] = (
+                                    int(self._metrics.get("stop_hits", 0)) + 1
+                                )
+                                self._metrics["losses"] = int(self._metrics.get("losses", 0)) + 1
+                            self._push_feed(
+                                "fast_stop",
+                                {
+                                    "side": so.side.value
+                                    if hasattr(so.side, "value")
+                                    else str(so.side),
+                                    "price": str(so.filled_price) if so.filled_price else "?",
+                                    "reason": reason,
+                                    "pnl": str(rpnl) if rpnl is not None else None,
+                                    "source": "websocket",
+                                },
+                            )
+                            logger.info("Fast stop triggered: %s — %s", reason, so.symbol)
+            except Exception as exc:
+                logger.debug("Fast stop check error: %s", exc)
+            await asyncio.sleep(2.0)
 
     async def start(self) -> dict[str, Any]:
         if self._running:
@@ -328,15 +456,16 @@ class TradingLoop:
                 "ok": False,
                 "message": "REAL_TRADING_ENABLED only with EXECUTION_MODE=live (or disable it)",
             }
-        if self.settings.is_testnet_mode:
-            if not self.settings.binance_api_key or not self.settings.binance_api_secret:
-                return {
-                    "ok": False,
-                    "message": (
-                        "Testnet mode needs BINANCE_API_KEY and BINANCE_API_SECRET "
-                        "from https://testnet.binance.vision"
-                    ),
-                }
+        if self.settings.is_testnet_mode and (
+            not self.settings.binance_api_key or not self.settings.binance_api_secret
+        ):
+            return {
+                "ok": False,
+                "message": (
+                    "Testnet mode needs BINANCE_API_KEY and BINANCE_API_SECRET "
+                    "from https://testnet.binance.vision"
+                ),
+            }
 
         # Reset session accounting on each start
         self._initial_quote_balance = None
@@ -348,11 +477,19 @@ class TradingLoop:
         self._last_sale = None
         await self._capture_session_start()
 
+        # Start WebSocket for real-time prices
+        await self._start_websocket()
+
         self._running = True
         self._task = asyncio.create_task(self._run(), name="agent-trading-loop")
+        # Fast stop-check loop between iterations
+        self._stop_check_task = asyncio.create_task(
+            self._run_stop_check_loop(), name="stop-check-ws"
+        )
+        is_real = self.settings.execution_mode == "live" and self.settings.live_orders_armed
         msg = (
             f"Agent started | mode={self.settings.execution_mode} | "
-            f"broker={broker_name(self.settings)} | real_money=false | "
+            f"broker={broker_name(self.settings)} | real_money={str(is_real).lower()} | "
             f"saldo_inicial={self._initial_quote_balance}"
         )
         logger.info(msg)
@@ -360,7 +497,7 @@ class TradingLoop:
         self._think(
             [
                 f"Iniciando no par {self.settings.bot_symbol} {self.settings.bot_interval}",
-                f"Modo {self.settings.execution_mode} (sem dinheiro real)",
+                f"Modo {self.settings.execution_mode}",
                 f"Saldo inicial livre: {self._initial_quote_balance} {self.settings.paper_quote_asset}",
                 "Vou coletar candles, calcular EMA/RSI e só operar com confirmações",
             ],
@@ -379,12 +516,11 @@ class TradingLoop:
 
     async def stop(self) -> dict[str, Any]:
         self._running = False
+        await self._stop_websocket()
         if self._task and not self._task.done():
             self._task.cancel()
-            try:
+            with contextlib.suppress(asyncio.CancelledError):
                 await self._task
-            except asyncio.CancelledError:
-                pass
         self._task = None
         self._last_status["running"] = False
         self._push_feed("agent_stop", {"message": "Agent stopped"})
@@ -555,10 +691,8 @@ class TradingLoop:
                     decision="ERROR",
                     summary=str(exc),
                 )
-                try:
+                with contextlib.suppress(Exception):
                     await self._notifier.send(f"⚠️ Agent error: {exc}")
-                except Exception:
-                    pass
                 await asyncio.sleep(5)
                 continue
             await asyncio.sleep(self._sleep_seconds())
@@ -576,21 +710,37 @@ class TradingLoop:
                 logger.warning("Universe scan failed: %s", exc)
                 self._push_feed("universe_error", {"message": str(exc)})
 
-        # If selective universe found nobody eligible, skip trading this tick
+        # If selective universe found nobody eligible, fallback to bot_symbol
+        # instead of skipping — the strategy can still produce signals on the
+        # configured pair even when no pair passes the micro-BT gate.
         if (
             bool(getattr(settings, "bot_universe_enabled", True))
             and self._picked is not None
             and self._picked.get("symbol") is None
             and self._picked.get("eligible") is False
         ):
-            return {
-                "ok": True,
-                "signal": None,
-                "message": "No eligible pair in universe (selective)",
-                "picked": self._picked,
-                "universe_top": self._universe_ranking[:10],
-                "last_error": None,
-            }
+            # Reset anti-duplicate key when falling back to a different symbol
+            self._last_action_bar_key = None
+            logger.info(
+                "Universe fallback → using configured symbol %s",
+                settings.bot_symbol,
+            )
+            self._think(
+                [
+                    "Universo seletivo sem par elegível",
+                    f"Usando símbolo configurado: {settings.bot_symbol} (fallback)",
+                ],
+                decision="UNIVERSE_FALLBACK",
+                summary=f"Fallback para {settings.bot_symbol} — sem par elegível no universo",
+            )
+            self._push_feed(
+                "universe_fallback",
+                {
+                    "symbol": settings.bot_symbol,
+                    "message": f"Fallback: usando {settings.bot_symbol} (universo sem par elegível)",
+                    "top": self._universe_ranking[:5],
+                },
+            )
 
         symbol = settings.bot_symbol.upper()
         interval = settings.bot_interval
@@ -605,6 +755,22 @@ class TradingLoop:
         broker = get_active_broker(settings)
 
         try:
+            # Periodic balance snapshot (~1/min) for the equity curve
+            if time.time() - self._last_snapshot_ts >= 60:
+                self._last_snapshot_ts = time.time()
+                try:
+                    async with factory() as snap_session:
+                        snap_balance = await broker.get_balance()
+                        await AccountRepository(snap_session).save_snapshot(
+                            quote_balance=snap_balance,
+                            equity=snap_balance,
+                            open_positions=len(await broker.get_positions()),
+                            daily_pnl=Decimal("0"),
+                        )
+                        await snap_session.commit()
+                except Exception as exc:
+                    logger.warning("Balance snapshot failed: %s", exc)
+
             async with factory() as session:
                 repo = CandleRepository(session)
                 collector = CandleCollector(exchange, repo)
@@ -620,7 +786,7 @@ class TradingLoop:
                     await session.commit()
                     self._push_feed("no_candles", {"symbol": symbol})
                     self._think(
-                        steps + ["Sem candles — não consigo decidir"],
+                        [*steps, "Sem candles — não consigo decidir"],
                         decision="WAIT",
                         summary="Sem dados de mercado",
                     )
@@ -639,7 +805,7 @@ class TradingLoop:
                     await session.commit()
                     self._push_feed("warmup", {"message": "Insufficient data"})
                     self._think(
-                        steps + ["Dados insuficientes para EMA/RSI (warmup)"],
+                        [*steps, "Dados insuficientes para EMA/RSI (warmup)"],
                         decision="WARMUP",
                         summary="Aquecendo indicadores — ainda sem sinal",
                     )
@@ -669,18 +835,36 @@ class TradingLoop:
                 else:
                     self._metrics["signals_hold"] = int(self._metrics["signals_hold"]) + 1
 
-                session.add(
-                    SignalModel(
-                        signal_id=signal.signal_id,
-                        symbol=signal.symbol,
-                        action=signal.action.value,
-                        strength=signal.strength.value,
-                        price=signal.price,
-                        strategy=signal.strategy,
-                        reason=signal.reason,
-                        extra=signal.metadata or None,
+                if signal.action == SignalAction.HOLD:
+                    # Persist HOLD only when the decision reason changes,
+                    # otherwise every candle floods the signals table.
+                    if signal.reason != self._last_hold_reason:
+                        self._last_hold_reason = signal.reason
+                        session.add(
+                            SignalModel(
+                                signal_id=signal.signal_id,
+                                symbol=signal.symbol,
+                                action=signal.action.value,
+                                strength=signal.strength.value,
+                                price=signal.price,
+                                strategy=signal.strategy,
+                                reason=signal.reason,
+                                extra=signal.metadata or None,
+                            )
+                        )
+                else:
+                    session.add(
+                        SignalModel(
+                            signal_id=signal.signal_id,
+                            symbol=signal.symbol,
+                            action=signal.action.value,
+                            strength=signal.strength.value,
+                            price=signal.price,
+                            strategy=signal.strategy,
+                            reason=signal.reason,
+                            extra=signal.metadata or None,
+                        )
                     )
-                )
                 self._last_status["last_signal"] = signal.to_dict()
                 self._push_feed(
                     "signal",
@@ -693,17 +877,20 @@ class TradingLoop:
                     },
                 )
 
-                mark_price = candles[-1].close
+                # Use WebSocket real-time price if available (more current than last close)
+                mark_price = (
+                    self._ws_mark_price if self._ws_mark_price is not None else candles[-1].close
+                )
                 self._last_status["last_mark_price"] = str(mark_price)
 
                 positions = await broker.get_positions()
                 if hasattr(broker, "get_equity"):
-                    equity = await broker.get_equity({symbol: mark_price})  # type: ignore[attr-defined]
+                    equity = await broker.get_equity({symbol: mark_price})
                 else:
                     equity = await broker.get_balance()
                 balance = await broker.get_balance()
                 daily = (
-                    await broker.get_daily_pnl()  # type: ignore[attr-defined]
+                    await broker.get_daily_pnl()
                     if hasattr(broker, "get_daily_pnl")
                     else Decimal("0")
                 )
@@ -716,10 +903,8 @@ class TradingLoop:
                         if u is not None:
                             unreal += Decimal(str(u))
                     except Exception:
-                        try:
+                        with contextlib.suppress(Exception):
                             unreal += (mark_price - p.entry_price) * p.quantity
-                        except Exception:
-                            pass
                 self._metrics["unrealized_pnl"] = str(unreal)
                 steps.append(
                     f"Conta: livre={balance} {settings.paper_quote_asset} · "
@@ -765,8 +950,10 @@ class TradingLoop:
 
                 if hasattr(broker, "check_stops"):
                     stop_orders = list(stop_orders) + list(
-                        await broker.check_stops({symbol: mark_price})  # type: ignore[attr-defined]
+                        await broker.check_stops({symbol: mark_price})
                     )
+                    if hasattr(broker, "sync_oco_positions"):
+                        await broker.sync_oco_positions()
                     for so in stop_orders:
                         self._metrics["orders_filled"] = int(self._metrics["orders_filled"]) + 1
                         meta = getattr(so, "metadata", None) or {}
@@ -785,9 +972,7 @@ class TradingLoop:
                             self._metrics["losses"] = int(self._metrics["losses"]) + 1
                         elif rpnl is not None:
                             try:
-                                from decimal import Decimal as _D
-
-                                pnl_d = _D(str(rpnl))
+                                pnl_d = Decimal(str(rpnl))
                                 if pnl_d >= 0:
                                     self._metrics["wins"] = int(self._metrics["wins"]) + 1
                                 else:
@@ -807,15 +992,13 @@ class TradingLoop:
                 # Refresh realized PnL / win rate snapshot
                 if hasattr(broker, "get_daily_pnl"):
                     try:
-                        from decimal import Decimal as _D
-
-                        rp = await broker.get_daily_pnl()  # type: ignore[attr-defined]
+                        rp = await broker.get_daily_pnl()
                         self._metrics["realized_pnl"] = str(rp)
-                        w = int(self._metrics.get("wins", 0))
-                        l = int(self._metrics.get("losses", 0))
-                        tot = w + l
+                        win_count = int(self._metrics.get("wins", 0))
+                        loss_count = int(self._metrics.get("losses", 0))
+                        tot = win_count + loss_count
                         self._metrics["win_rate_pct"] = (
-                            round(100.0 * w / tot, 1) if tot > 0 else None
+                            round(100.0 * win_count / tot, 1) if tot > 0 else None
                         )
                     except Exception:
                         pass
@@ -947,7 +1130,7 @@ class TradingLoop:
                                     "price": str(order.filled_price),
                                     "valor": str(spent),
                                     "quote": settings.paper_quote_asset,
-                                    "ts": datetime.now(timezone.utc).isoformat(),
+                                    "ts": datetime.now(UTC).isoformat(),
                                     "sl": str(decision.stop_loss_price)
                                     if decision.stop_loss_price
                                     else None,
@@ -985,7 +1168,7 @@ class TradingLoop:
                                     "valor": str(spent),
                                     "quote": settings.paper_quote_asset,
                                     "pnl_est": str(pnl_est) if pnl_est is not None else None,
-                                    "ts": datetime.now(timezone.utc).isoformat(),
+                                    "ts": datetime.now(UTC).isoformat(),
                                 }
                                 steps.append(
                                     f"VENDA executada: qty={order.filled_quantity} @ "
@@ -1021,9 +1204,15 @@ class TradingLoop:
                                     ),
                                 },
                             )
+                            mode_emoji = (
+                                "🔴 LIVE"
+                                if settings.execution_mode == "live"
+                                else "🧪 TESTNET"
+                                if settings.is_testnet_mode
+                                else "📄 PAPER"
+                            )
                             await self._notifier.send(
-                                f"{'🧪 TESTNET' if settings.is_testnet_mode else '📄 PAPER'} "
-                                f"{side.value} {symbol} @ {order.filled_price}\n"
+                                f"{mode_emoji} {side.value} {symbol} @ {order.filled_price}\n"
                                 f"{signal.reason}"
                             )
                         else:
@@ -1058,7 +1247,7 @@ class TradingLoop:
                 try:
                     balance = await broker.get_balance()
                     if hasattr(broker, "get_equity"):
-                        equity = await broker.get_equity({symbol: mark_price})  # type: ignore[attr-defined]
+                        equity = await broker.get_equity({symbol: mark_price})
                 except Exception:
                     pass
 

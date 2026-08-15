@@ -1,13 +1,13 @@
 """Global kill switch — highest priority halt for all trading activity.
 
 When active, :class:`~app.risk.manager.RiskManager` rejects every signal
-before any other rule is considered.
+before any other rule is considered. Works across all modes (paper, testnet, live).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from threading import Lock
 from typing import Any
 
@@ -40,7 +40,7 @@ class KillSwitch:
         with self._lock:
             self._active = True
             self.reason = reason
-            self.activated_at = datetime.now(timezone.utc)
+            self.activated_at = datetime.now(UTC)
 
     def reset(self, confirm: bool = True) -> bool:
         """Reset the kill switch.

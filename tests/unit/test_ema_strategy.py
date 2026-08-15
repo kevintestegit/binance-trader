@@ -1,6 +1,6 @@
 """EMA strategy unit tests — pure, no side effects."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -11,7 +11,7 @@ from app.strategies.ema_cross import EmaCrossStrategy
 
 
 def _candles(prices: list[Decimal], *, closed: bool = True) -> list[Candle]:
-    base = datetime(2024, 1, 1, tzinfo=timezone.utc)
+    base = datetime(2024, 1, 1, tzinfo=UTC)
     out: list[Candle] = []
     for i, px in enumerate(prices):
         out.append(
@@ -27,7 +27,7 @@ def _candles(prices: list[Decimal], *, closed: bool = True) -> list[Candle]:
                 volume=Decimal("1"),
                 quote_volume=px,
                 trades=1,
-                is_closed=closed if i < len(prices) - 1 else closed,
+                is_closed=closed,
             )
         )
     return out

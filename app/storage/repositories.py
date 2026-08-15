@@ -197,6 +197,12 @@ class AccountRepository:
         )
         return result.scalar_one_or_none()
 
+    async def list_recent(self, limit: int = 200) -> list[AccountSnapshotModel]:
+        result = await self._session.execute(
+            select(AccountSnapshotModel).order_by(AccountSnapshotModel.id.desc()).limit(limit)
+        )
+        return list(result.scalars().all())
+
     async def save_snapshot(
         self,
         *,

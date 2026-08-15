@@ -1,4 +1,4 @@
-"""Structured logging configuration for the educational trading platform."""
+"""Structured logging configuration."""
 
 from __future__ import annotations
 

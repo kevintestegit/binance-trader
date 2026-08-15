@@ -1,11 +1,13 @@
-"""Broker factory — paper | testnet | live (mainnet real money)."""
+"""Broker factory — returns the appropriate broker for the configured execution mode."""
 
 from __future__ import annotations
 
+import contextlib
+
 from app.config.settings import Settings, get_settings
 from app.execution.base import Broker
-from app.execution.paper_broker import PaperBroker, get_paper_broker
-from app.execution.testnet_broker import TestnetBroker, get_testnet_broker
+from app.execution.paper_broker import get_paper_broker
+from app.execution.testnet_broker import get_testnet_broker
 
 
 def get_active_broker(settings: Settings | None = None) -> Broker:
@@ -40,11 +42,7 @@ def reset_all_brokers() -> None:
         reset_live_broker()
     except Exception:
         pass
-    try:
+    with contextlib.suppress(Exception):
         reset_testnet_broker()
-    except Exception:
-        pass
-    try:
+    with contextlib.suppress(Exception):
         reset_paper_broker()
-    except Exception:
-        pass

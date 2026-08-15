@@ -1,4 +1,4 @@
-"""Broker interface — paper local sim or Spot Testnet (never mainnet real money)."""
+"""Broker interface — paper, testnet, or live exchange execution."""
 
 from __future__ import annotations
 
@@ -11,11 +11,14 @@ from app.domain.positions import Position
 
 
 class Broker(ABC):
-    """Abstract broker for educational execution.
+    """Abstract broker for order execution.
 
-    Allowed: PaperBroker (local) or TestnetBroker (Binance Spot Testnet fake funds).
-    Forbidden: mainnet real-money order placement.
-    Risk policy is decided by :class:`~app.risk.manager.RiskManager` only.
+    Implementations:
+    - PaperBroker (local simulation)
+    - TestnetBroker (Binance Spot Testnet, fake funds)
+    - LiveBroker (Binance Mainnet, real money)
+
+    Risk policy is decided by :class:`~app.risk.manager.RiskManager` before any broker call.
     """
 
     @property
@@ -30,6 +33,14 @@ class Broker(ABC):
     @abstractmethod
     async def get_positions(self) -> list[Position]:
         """Currently open positions."""
+
+    @abstractmethod
+    async def get_equity(self, mark_prices: dict[str, Decimal] | None = None) -> Decimal:
+        """Equity estimate (balance + mark value of open positions)."""
+
+    @abstractmethod
+    async def get_daily_pnl(self) -> Decimal:
+        """Realized PnL of the current day."""
 
     @abstractmethod
     async def submit_order(
@@ -52,3 +63,11 @@ class Broker(ABC):
     @abstractmethod
     async def reconcile(self) -> dict[str, Any]:
         """Return an internal state snapshot for diagnostics."""
+
+    async def sync_oco_positions(self) -> None:
+        """Synchronise local position state with exchange OCO status.
+
+        Optional — only implemented by brokers that place OCO orders
+        (e.g., :class:`~app.execution.live_broker.LiveBroker`).
+        """
+        return None

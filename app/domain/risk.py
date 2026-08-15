@@ -1,6 +1,7 @@
 """Risk domain models — decisions and limit snapshots.
 
-``RiskDecision`` is the only approval artifact that may precede a paper order.
+``RiskDecision`` is the only approval artifact that may precede an order
+in any execution mode (paper, testnet, live).
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ class RiskDecision:
     Attributes
     ----------
     approved:
-        Whether the trade may proceed to the paper broker.
+        Whether the trade may proceed to the broker.
     quantity:
         Sized base-asset quantity (Decimal). Zero when rejected.
     stop_loss_price:

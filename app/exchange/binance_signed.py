@@ -12,7 +12,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import time
-from decimal import Decimal, ROUND_DOWN
+from decimal import ROUND_DOWN, Decimal
 from typing import Any
 from urllib.parse import urlencode, urlparse
 
@@ -118,9 +118,7 @@ class BinanceTestnetSignedClient:
                 p["signature"] = self._sign(p)
                 response = await self._client.request(method, path, params=p)
             if response.status_code >= 400:
-                logger.warning(
-                    "Testnet API error %s: %s", response.status_code, response.text
-                )
+                logger.warning("Testnet API error %s: %s", response.status_code, response.text)
                 response.raise_for_status()
         return response.json()
 
@@ -129,14 +127,12 @@ class BinanceTestnetSignedClient:
         return r.status_code == 200
 
     async def get_ticker_price(self, symbol: str) -> Decimal:
-        r = await self._client.get(
-            "/api/v3/ticker/price", params={"symbol": symbol.upper()}
-        )
+        r = await self._client.get("/api/v3/ticker/price", params={"symbol": symbol.upper()})
         r.raise_for_status()
         return Decimal(str(r.json()["price"]))
 
     async def get_account(self) -> dict[str, Any]:
-        return await self._signed_request("GET", "/api/v3/account")
+        return dict(await self._signed_request("GET", "/api/v3/account"))
 
     async def get_free_balance(self, asset: str) -> Decimal:
         acct = await self.get_account()
@@ -202,7 +198,7 @@ class BinanceTestnetSignedClient:
             symbol,
             quantity,
         )
-        return await self._signed_request("POST", "/api/v3/order", params)
+        return dict(await self._signed_request("POST", "/api/v3/order", params))
 
     async def close(self) -> None:
         await self._client.aclose()

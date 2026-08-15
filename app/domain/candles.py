@@ -5,14 +5,15 @@ All price and volume fields use :class:`~decimal.Decimal` — never ``float``.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
-from enum import Enum
-from typing import Any, Sequence
+from enum import StrEnum
+from typing import Any
 
 
-class Timeframe(str, Enum):
+class Timeframe(StrEnum):
     """Supported Binance Spot kline intervals."""
 
     M1 = "1m"
@@ -69,11 +70,11 @@ class Candle:
         # Timezone-aware UTC
         if self.open_time.tzinfo is None:
             object.__setattr__(
-                self, "open_time", self.open_time.replace(tzinfo=timezone.utc)
+                self, "open_time", self.open_time.replace(tzinfo=UTC)
             )
         if self.close_time.tzinfo is None:
             object.__setattr__(
-                self, "close_time", self.close_time.replace(tzinfo=timezone.utc)
+                self, "close_time", self.close_time.replace(tzinfo=UTC)
             )
 
         for name in ("open", "high", "low", "close", "volume", "quote_volume"):
@@ -121,8 +122,8 @@ class Candle:
         return cls(
             symbol=symbol.upper(),
             interval=tf,
-            open_time=datetime.fromtimestamp(open_ms / 1000, tz=timezone.utc),
-            close_time=datetime.fromtimestamp(close_ms / 1000, tz=timezone.utc),
+            open_time=datetime.fromtimestamp(open_ms / 1000, tz=UTC),
+            close_time=datetime.fromtimestamp(close_ms / 1000, tz=UTC),
             open=_as_decimal(row[1]),
             high=_as_decimal(row[2]),
             low=_as_decimal(row[3]),
@@ -138,10 +139,10 @@ class Candle:
         return self.close >= self.open
 
     def age_seconds(self, now: datetime | None = None) -> float:
-        """Seconds elapsed since ``close_time`` (educational staleness check)."""
-        ref = now or datetime.now(timezone.utc)
+        """Seconds elapsed since ``close_time`` (staleness check)."""
+        ref = now or datetime.now(UTC)
         if ref.tzinfo is None:
-            ref = ref.replace(tzinfo=timezone.utc)
+            ref = ref.replace(tzinfo=UTC)
         return max(0.0, (ref - self.close_time).total_seconds())
 
     def to_dict(self) -> dict[str, str | int | bool]:

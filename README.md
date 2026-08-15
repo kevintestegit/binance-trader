@@ -1,56 +1,52 @@
 # binance-trader
 
-Plataforma **educacional** para estudo de estratégias no **Binance Spot**:
+Plataforma de **trading algorítmico** para **Binance Spot** com três modos de operação:
 
-- Coleta de dados públicos  
-- Indicadores EMA (Decimal)  
-- Sinais (`ema_cross_9_21`)  
-- Backtesting **sem look-ahead bias**  
-- Simulação local (`PaperBroker`)  
-- RiskManager + Kill Switch  
-- API FastAPI + Dashboard  
+| Modo | Execução | Dinheiro | Ideal para |
+|------|----------|----------|------------|
+| **Paper** | Simulação local | 💸 Fake | Desenvolvimento e testes |
+| **Testnet** | Binance Testnet API | 💸 Fake | Validação com Exchange real |
+| **Live** | Binance Mainnet | 💵 **Real** | Trading ao vivo |
 
-> **AVISO FORTE:** sistema educacional.  
-> **Não opera com dinheiro real.**  
-> Não existe `RealBroker`. Não há Futures, margem ou alavancagem.  
-> Desempenho passado **não** garante resultados futuros.
+### Funcionalidades
+
+- Coleta de dados públicos (candles OHLCV)
+- Indicadores EMA (Decimal — sem float em valores financeiros)
+- Estratégia EMA Cross com filtros de qualidade (RSI, tendência, volume)
+- Backtesting **sem look-ahead bias** (sinal na barra N → execução na abertura N+1)
+- Sistema completo de gerenciamento de risco (10 regras)
+- RiskManager + Kill Switch
+- API FastAPI completa + Dashboard em tempo real
+- Suporte a múltiplos pares (ranking de universo USDT)
+- Notificações Telegram
+- SQLite local / PostgreSQL opcional
 
 ---
 
 ## Stack
 
-- Python 3.11+  
-- FastAPI + Uvicorn  
-- SQLAlchemy 2.0 async  
-- SQLite local · PostgreSQL opcional  
-- Pydantic Settings · HTTPX · Decimal em todo caminho financeiro  
+- Python 3.11+
+- FastAPI + Uvicorn
+- SQLAlchemy 2.0 async
+- SQLite local · PostgreSQL (Docker)
+- Pydantic Settings · HTTPX · Decimal em todo caminho financeiro
+- Alembic (migrations)
 
 ---
 
-## Setup local (Windows, **sem Docker**)
-
-### Caminho com acento (`Área de Trabalho`)
-
-```powershell
-cd "$env:USERPROFILE\OneDrive\Área de Trabalho\binance-trader"
-powershell -ExecutionPolicy Bypass -File .\scripts\setup_windows.ps1
-```
-
-Isso cria junction `C:\dev\binance-trader` e venv em `%USERPROFILE%\.venvs\binance-trader`.
-
-### Ou setup manual (pasta sem acento)
+## Setup local
 
 ```bash
 python -m venv .venv
-# Windows: .\.venv\Scripts\Activate.ps1
-# Linux/macOS: source .venv/bin/activate
+source .venv/bin/activate   # Linux/macOS
+# .\.venv\Scripts\Activate.ps1  # Windows
 pip install -U pip
 pip install -e ".[dev]"
-copy .env.example .env   # ou: cp .env.example .env
+cp .env.example .env
 python scripts/check_environment.py
 ```
 
-### Subir API + dashboard
+### Subir API + Dashboard
 
 ```bash
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
@@ -59,28 +55,106 @@ uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 | URL | Descrição |
 |-----|-----------|
 | http://127.0.0.1:8000/ | Dashboard |
-| http://127.0.0.1:8000/health | Health |
-| http://127.0.0.1:8000/docs | OpenAPI |
+| http://127.0.0.1:8000/health | Health Check |
+| http://127.0.0.1:8000/docs | OpenAPI (Swagger) |
 
 ---
 
-## Configurar `.env`
+## Configuração
+
+### `.env` básico (desenvolvimento)
 
 ```env
 # Banco local (padrão)
 DATABASE_URL=sqlite+aiosqlite:///./data/trader.db
 
-# Segurança (mantenha assim até querer paper ativo)
+# Segurança — padrão desligado
 TRADING_ENABLED=false
 REAL_TRADING_ENABLED=false
 
+# Capital paper inicial
 INITIAL_PAPER_BALANCE=10000.00
 MAX_POSITION_PERCENT=0.10
 STOP_LOSS_PERCENT=0.02
 TAKE_PROFIT_PERCENT=0.04
 ```
 
-Valores monetários e percentuais devem ser **strings decimais** (nunca float no código).
+> ⚠️ Valores monetários e percentuais devem ser **strings decimais** (nunca float no código).
+
+---
+
+## Modos de Operação
+
+### 1️⃣ Paper Trading (simulação local)
+
+Modo padrão. Tudo roda localmente sem contato com a exchange.
+
+```env
+EXECUTION_MODE=paper
+TRADING_ENABLED=true
+REAL_TRADING_ENABLED=false
+```
+
+Dashboard → **Start agente**, ou via API:
+```bash
+curl -X POST http://127.0.0.1:8000/api/bot/start-paper
+```
+
+### 2️⃣ Testnet (API real, saldo fake)
+
+Ordens reais enviadas para **Binance Spot Testnet** com fundos fictícios.  
+Perfeito para validar a integração antes do dinheiro real.
+
+```env
+EXECUTION_MODE=testnet
+TRADING_ENABLED=true
+REAL_TRADING_ENABLED=false
+BINANCE_TESTNET_BASE_URL=https://testnet.binance.vision
+BINANCE_API_KEY=sua_chave_testnet
+BINANCE_API_SECRET=sua_chave_secreta_testnet
+```
+
+1. Crie chaves em https://testnet.binance.vision
+2. Use o faucet do site para obter BTC/USDT fictícios
+3. Configure o `.env` e inicie o agente
+
+Mais detalhes: [docs/testnet.md](docs/testnet.md)
+
+### 3️⃣ Live Trading (dinheiro real) ⚠️
+
+**ATENÇÃO:** Trading de criptoativos envolve **risco substancial de perda**.  
+Este modo envia ordens reais para a **Binance Mainnet**.
+
+Requer **triplo opt-in** por segurança:
+
+```env
+EXECUTION_MODE=live
+TRADING_ENABLED=true
+REAL_TRADING_ENABLED=true
+LIVE_TRADING_ACK=I_UNDERSTAND_RISK
+BINANCE_LIVE_API_KEY=sua_chave_mainnet
+BINANCE_LIVE_API_SECRET=sua_chave_secreta_mainnet
+
+# Parâmetros de risco
+MAX_POSITION_PERCENT=0.05        # Máx 5% do equity por posição
+STOP_LOSS_PERCENT=0.02           # Stop Loss 2%
+TAKE_PROFIT_PERCENT=0.04         # Take Profit 4%
+MAX_DAILY_LOSS_PERCENT=0.03      # Parar se perda diária > 3%
+MAX_OPEN_POSITIONS=2             # Máximo 2 posições simultâneas
+```
+
+**Pré-requisitos:**
+1. Conta na Binance com saldo real
+2. API Keys criadas no [Painel API da Binance](https://www.binance.com/en/support/faq/how-to-create-api-keys-on-binance-360002502072)
+3. Restrições de IP configuradas nas chaves API
+4. Conexão estável com a internet
+
+**Proteções integradas:**
+- 🛑 **Kill Switch** — desliga tudo instantaneamente via API/dashboard
+- 🚦 **RiskManager** — 10 regras avaliadas antes de cada ordem
+- ⛔ **Stop Loss** obrigatório em toda posição
+- 📉 **Limite de perda diária** — bot para automaticamente
+- 🔒 **Triplo opt-in** — 3 flags necessárias para armar ordens reais
 
 ---
 
@@ -90,8 +164,10 @@ Valores monetários e percentuais devem ser **strings decimais** (nunca float no
 python scripts/collect_candles.py --symbol BTCUSDT --interval 1h --limit 500
 ```
 
-Ou via API: `POST /api/market/collect` com body JSON  
-`{"symbol":"BTCUSDT","interval":"1h","limit":500}`.
+Ou via API: `POST /api/market/collect` com body JSON
+```json
+{"symbol":"BTCUSDT","interval":"1h","limit":500}
+```
 
 ---
 
@@ -102,86 +178,41 @@ python scripts/run_backtest.py --symbol BTCUSDT --interval 1h --fast 9 --slow 21
 ```
 
 Gera em `data/output/`:
-
-- `backtest_*_*.json` — resultado completo  
-- `backtest_*_*_trades.csv` — operações  
-- `backtest_*_*_metrics.json` — métricas + disclaimer  
+- `backtest_*_*.json` — resultado completo
+- `backtest_*_*_trades.csv` — operações
+- `backtest_*_*_metrics.json` — métricas
 
 Motor:
-
-- Sinal no candle **N** → execução na **abertura** do candle **N+1**  
-- Taxa + slippage no mesmo modelo do PaperBroker  
-- RiskManager no caminho de fill  
-- Sem look-ahead bias  
+- Sinal no candle **N** → execução na **abertura** do candle **N+1** (sem look-ahead)
+- Taxa + slippage no mesmo modelo do PaperBroker
+- RiskManager no caminho de fill
 
 ---
 
-## Ativar agente (paper local)
-
-```env
-EXECUTION_MODE=paper
-TRADING_ENABLED=true
-REAL_TRADING_ENABLED=false
-BOT_POLL_SECONDS=15
-```
-
-Dashboard → **Start agente**, ou:
+## Makefile
 
 ```bash
-curl -X POST http://127.0.0.1:8000/api/bot/start-paper
-curl http://127.0.0.1:8000/api/agent/live
-```
-
-## Binance Spot Testnet (API real, saldo fake)
-
-Ver [docs/testnet.md](docs/testnet.md). Resumo:
-
-```env
-EXECUTION_MODE=testnet
-TRADING_ENABLED=true
-REAL_TRADING_ENABLED=false
-BINANCE_TESTNET_BASE_URL=https://testnet.binance.vision
-BINANCE_API_KEY=...
-BINANCE_API_SECRET=...
-BOT_INTERVAL=1m
-BOT_POLL_SECONDS=15
-```
-
-Chaves em https://testnet.binance.vision (não é dinheiro real).  
-Mainnet real-money **continua proibido**.
-
----
-
-## Makefile (opcional)
-
-```bash
-make check      # ambiente + segurança
-make collect    # candles
-make backtest   # backtest
-make run        # uvicorn
-make test       # pytest
+make check      # Valida ambiente e segurança
+make collect    # Coleta candles
+make backtest   # Executa backtest
+make run        # Inicia servidor
+make test       # Roda testes
+make lint       # Ruff linting
+make typecheck  # Mypy type checking
 ```
 
 ---
 
-## Preparar VM (Docker / PostgreSQL)
-
-Local **não** exige Docker. Para VM futura:
+## Docker / PostgreSQL
 
 ```bash
-# Ajuste compose.yaml se necessário
 docker compose up --build
 ```
 
 Variáveis:
-
 ```env
 DATABASE_URL=postgresql+asyncpg://trader:trader@db:5432/binance_trader
-REAL_TRADING_ENABLED=false
-TRADING_ENABLED=false
 ```
-
-Arquivos: `Dockerfile`, `compose.yaml`.
 
 ---
 
@@ -189,9 +220,10 @@ Arquivos: `Dockerfile`, `compose.yaml`.
 
 | Doc | Conteúdo |
 |------|----------|
-| [docs/architecture.md](docs/architecture.md) | Camadas e fluxos |
-| [docs/security.md](docs/security.md) | Portões, kill switch, sem RealBroker |
-| [docs/risk-management.md](docs/risk-management.md) | Ordem das regras e fórmulas |
+| [docs/architecture.md](docs/architecture.md) | Arquitetura e fluxos |
+| [docs/security.md](docs/security.md) | Segurança e kill switch |
+| [docs/risk-management.md](docs/risk-management.md) | Regras de risco e fórmulas |
+| [docs/testnet.md](docs/testnet.md) | Setup do Testnet |
 
 ---
 
@@ -203,9 +235,18 @@ pytest tests -v
 
 ---
 
+## ⚠️ Aviso de Risco
+
+**Trading de criptoativos envolve risco substancial de perda de capital.**  
+Você pode perder **todo o seu dinheiro**. Nunca invista mais do que você pode perder.
+
+- Desempenho passado **não** garante resultados futuros
+- Backtests são simulados e não representam performance real
+- Este software é fornecido "como está", sem garantias
+- Você é o único responsável por suas decisões de trading
+
+---
+
 ## Licença
 
 MIT — ver [LICENSE](LICENSE).
-
-**Disclaimer:** software educacional. Trading de criptoativos envolve risco de perda.  
-Não use este código para operar capital real.

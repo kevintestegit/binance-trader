@@ -3,19 +3,20 @@
 Hard rules:
 - Base URL must be testnet.binance.vision
 - Never uses api.binance.com for orders
-- Not real-money trading
+- Not real-money trading — ideal for validating the full pipeline before going live
 """
 
 from __future__ import annotations
 
 import asyncio
-from decimal import Decimal, ROUND_HALF_UP
+import contextlib
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 from uuid import uuid4
 
 from app.config.logging import get_logger
 from app.config.settings import Settings, get_settings
-from app.domain.orders import Order, OrderSide, OrderStatus, OrderType
+from app.domain.orders import Order, OrderSide, OrderType
 from app.domain.positions import Position, PositionSide, PositionStatus
 from app.exchange.binance_signed import BinanceTestnetSignedClient
 from app.execution.base import Broker
@@ -321,10 +322,8 @@ class TestnetBroker(Broker):
             if position is not None:
                 await PositionRepository(session).save(position)
             bal = Decimal("0")
-            try:
+            with contextlib.suppress(Exception):
                 bal = await self._client.get_free_balance(self._quote)
-            except Exception:
-                pass
             open_n = sum(
                 1 for p in self._positions.values() if p.status == PositionStatus.OPEN
             )

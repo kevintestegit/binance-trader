@@ -22,8 +22,8 @@ async def health(settings: SettingsDep) -> dict[str, object]:
         "env": settings.app_env,
         "trading_enabled": settings.trading_enabled,
         "execution_mode": settings.execution_mode,
-        "real_trading": False,
-        "real_money": False,
+        "real_trading": settings.execution_mode == "live",
+        "real_money": settings.execution_mode == "live" and settings.live_orders_armed,
         "real_trading_enabled": settings.real_trading_enabled,
         "broker": broker_name(settings),
         "database": "sqlite" if settings.is_sqlite else "postgresql",
@@ -32,17 +32,21 @@ async def health(settings: SettingsDep) -> dict[str, object]:
 
 @router.get("/safety")
 async def safety(settings: SettingsDep, kill: KillSwitchDep) -> dict[str, object]:
+    from app.execution.factory import broker_name
+
     return {
-        "real_trading_supported": False,
+        "real_trading_supported": True,
         "real_trading_enabled_config": settings.real_trading_enabled,
         "trading_enabled": settings.trading_enabled,
-        "broker": "PaperBroker",
+        "execution_mode": settings.execution_mode,
+        "broker": broker_name(settings),
         "futures_supported": False,
         "margin_supported": False,
         "leverage_supported": False,
         "kill_switch": kill.status(),
         "message": (
-            "Educational paper-trading only. No RealBroker. "
-            "REAL_TRADING_ENABLED is rejected by RiskManager."
+            "Live trading requires EXECUTION_MODE=live + REAL_TRADING_ENABLED=true + "
+            "LIVE_TRADING_ACK=I_UNDERSTAND_RISK. "
+            "RiskManager evaluates 10 rules before every order."
         ),
     }

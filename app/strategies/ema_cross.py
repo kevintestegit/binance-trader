@@ -6,8 +6,9 @@ Confirmations reduce false crosses (trend + RSI + EMA separation + volume).
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from decimal import Decimal
-from typing import Any, Sequence
+from typing import Any
 
 from app.domain.candles import Candle
 from app.domain.signals import Signal, SignalAction, SignalStrength
@@ -27,12 +28,12 @@ class EmaCrossStrategy(Strategy):
     When ``use_confirmations=True`` (default), a cross only becomes actionable if:
     1. **Trend** — BUY only if close ≥ EMA(trend); SELL only if close ≤ EMA(trend)
     2. **RSI** — BUY only if RSI ≤ buy_max (not overbought); SELL only if RSI ≥ sell_min
-    3. **Separation** — |EMA_fast − EMA_slow| / price ≥ min_sep_percent (avoids micro-noise)
+    3. **Separation** — |EMA_fast - EMA_slow| / price ≥ min_sep_percent (avoids micro-noise)
     4. **Volume** — last volume ≥ volume_ma * volume_factor (participation)
     5. **Body** — candle body not doji-like (directional conviction)
 
     Failed filters convert the cross into **HOLD** with an explicit reason
-    (educational transparency) instead of a weak trade.
+    (transparency) instead of a weak trade.
     """
 
     def __init__(
@@ -46,7 +47,7 @@ class EmaCrossStrategy(Strategy):
         rsi_sell_min: Decimal | str | int = Decimal("32"),
         min_sep_percent: Decimal | str = Decimal("0.0004"),
         volume_ma_period: int = 20,
-        volume_factor: Decimal | str = Decimal("0.85"),
+        volume_factor: Decimal | str = Decimal("0.60"),
         use_confirmations: bool = True,
     ) -> None:
         if fast_period < 1 or slow_period < 1:
@@ -112,12 +113,7 @@ class EmaCrossStrategy(Strategy):
 
         prev_fast, prev_slow = fast[-2], slow[-2]
         curr_fast, curr_slow = fast[-1], slow[-1]
-        if (
-            prev_fast is None
-            or prev_slow is None
-            or curr_fast is None
-            or curr_slow is None
-        ):
+        if prev_fast is None or prev_slow is None or curr_fast is None or curr_slow is None:
             return None
 
         last = closed[-1]
@@ -210,9 +206,7 @@ class EmaCrossStrategy(Strategy):
                 score += 1
 
         if sep_pct < self.min_sep_percent:
-            fails.append(
-                f"cruzamento fraco (sep={sep_pct:.6f} < {self.min_sep_percent})"
-            )
+            fails.append(f"cruzamento fraco (sep={sep_pct:.6f} < {self.min_sep_percent})")
         else:
             score += 1
 
@@ -224,9 +218,7 @@ class EmaCrossStrategy(Strategy):
         if vol_avg is None or vol_avg <= 0:
             fails.append("volume_warmup")
         elif last.volume < vol_avg * self.volume_factor:
-            fails.append(
-                f"volume baixo ({last.volume} < {vol_avg * self.volume_factor})"
-            )
+            fails.append(f"volume baixo ({last.volume} < {vol_avg * self.volume_factor})")
         else:
             score += 1
 
@@ -239,9 +231,9 @@ class EmaCrossStrategy(Strategy):
             fails.append("candle doji (sem convicção)")
         else:
             # Directional body agrees with cross
-            if bullish_cross and last.close >= last.open:
-                score += 1
-            elif bearish_cross and last.close <= last.open:
+            if (bullish_cross and last.close >= last.open) or (
+                bearish_cross and last.close <= last.open
+            ):
                 score += 1
             elif bullish_cross and last.close < last.open:
                 fails.append("candle vermelho no cross de compra")
@@ -263,31 +255,38 @@ class EmaCrossStrategy(Strategy):
             )
 
         # Strength from filter score
+        # score: 0-6 (trend + rsi + sep + vol + body + body_direction)
         if score >= 5:
             strength = SignalStrength.STRONG
         elif score >= 3:
             strength = SignalStrength.MODERATE
-        else:
+        elif score >= 2:
             strength = SignalStrength.WEAK
-
-        # Require at least MODERATE to fire
-        if strength == SignalStrength.WEAK:
+        else:
+            # score 0-1: too few filters pass, treat as no actionable signal
             return Signal(
                 symbol=last.symbol,
                 action=SignalAction.HOLD,
                 strength=SignalStrength.WEAK,
                 price=price,
                 strategy=self.name,
-                reason=f"{cross_label} — score baixo ({score})",
+                reason=f"{cross_label} — score muito baixo ({score}/6 filtros)",
                 metadata=meta,
             )
 
+        # Fire as BUY/SELL for WEAK/MODERATE/STRONG when a cross happened.
+        # The trading loop's min_signal_strength setting controls final filtering.
+        strength_label = (
+            f" · confirmado (score={score}, RSI={meta.get('rsi')})"
+            if strength != SignalStrength.WEAK
+            else f" · fraco (score={score}, RSI={meta.get('rsi')})"
+        )
         return Signal(
             symbol=last.symbol,
             action=action,
             strength=strength,
             price=price,
             strategy=self.name,
-            reason=f"{cross_label} · confirmado (score={score}, RSI={meta.get('rsi')})",
+            reason=f"{cross_label}{strength_label}",
             metadata=meta,
         )

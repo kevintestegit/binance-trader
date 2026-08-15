@@ -69,7 +69,7 @@ class SignalModel(Base):
 
 
 class OrderModel(Base):
-    """Paper order audit trail."""
+    """Order audit trail (all execution modes)."""
 
     __tablename__ = "orders"
 
@@ -99,7 +99,7 @@ class OrderModel(Base):
 
 
 class PositionModel(Base):
-    """Paper position snapshots (open / closed)."""
+    """Position snapshots (open / closed) — all modes."""
 
     __tablename__ = "positions"
 
@@ -161,7 +161,7 @@ class BotStateModel(Base):
 
 
 class TradeLogModel(Base):
-    """Generic paper operation log (dashboard)."""
+    """Generic operation log (dashboard)."""
 
     __tablename__ = "trade_logs"
 
@@ -176,7 +176,7 @@ class TradeLogModel(Base):
 
 
 class BacktestRunModel(Base):
-    """Stored backtest run summary."""
+    """Stored backtest run summary (simulation only)."""
 
     __tablename__ = "backtest_runs"
 
@@ -193,7 +193,7 @@ class BacktestRunModel(Base):
 
 
 class AccountSnapshotModel(Base):
-    """Paper account balance snapshots."""
+    """Account balance snapshots (all modes)."""
 
     __tablename__ = "account_snapshots"
 

@@ -7,14 +7,14 @@ orders by themselves — :class:`~app.risk.manager.RiskManager` must approve fir
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 from uuid import uuid4
 
 
-class SignalAction(str, Enum):
+class SignalAction(StrEnum):
     """Possible strategy actions."""
 
     BUY = "BUY"
@@ -22,8 +22,8 @@ class SignalAction(str, Enum):
     HOLD = "HOLD"
 
 
-class SignalStrength(str, Enum):
-    """Qualitative strength hint (educational; not a size multiplier)."""
+class SignalStrength(StrEnum):
+    """Qualitative strength hint (not a size multiplier)."""
 
     WEAK = "WEAK"
     MODERATE = "MODERATE"
@@ -54,7 +54,7 @@ class Signal:
     strategy: str
     reason: str
     strength: SignalStrength = SignalStrength.MODERATE
-    timestamp: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    timestamp: datetime = field(default_factory=lambda: datetime.now(UTC))
     metadata: dict[str, Any] = field(default_factory=dict)
     signal_id: str = field(default_factory=lambda: str(uuid4()))
 
@@ -68,7 +68,7 @@ class Signal:
             raise ValueError("Signal.price must be non-negative")
         if self.timestamp.tzinfo is None:
             object.__setattr__(
-                self, "timestamp", self.timestamp.replace(tzinfo=timezone.utc)
+                self, "timestamp", self.timestamp.replace(tzinfo=UTC)
             )
 
     @property

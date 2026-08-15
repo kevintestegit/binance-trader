@@ -36,7 +36,7 @@ class BinanceRestClient(ExchangeClient):
         self._client = client or httpx.AsyncClient(
             base_url=self._base_url,
             timeout=timeout,
-            headers={"User-Agent": "binance-trader-edu/0.1.0"},
+            headers={"User-Agent": "binance-trader/0.1.0"},
         )
 
     async def ping(self) -> bool:
@@ -151,5 +151,5 @@ class BinanceRestClient(ExchangeClient):
             await self._client.aclose()
 
 
-# Educational alias — public market data only, never authenticated trading
+# Alias — public market data only (no signed endpoints)
 BinancePublicClient = BinanceRestClient

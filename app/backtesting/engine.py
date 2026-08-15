@@ -12,11 +12,12 @@ from __future__ import annotations
 
 import csv
 import json
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any
 from uuid import uuid4
 
 from app.backtesting.metrics import buy_hold_return_pct, compute_metrics
@@ -176,15 +177,13 @@ class BacktestEngine:
         for i, bar in enumerate(ordered):
             # 1) Execute signal scheduled from previous closed bar (at this open)
             if pending is not None:
-                cash, position, entry_fees, entry_slip, fee_i, slip_i, op = (
-                    self._execute_pending(
-                        pending=pending,
-                        bar=bar,
-                        cash=cash,
-                        position=position,
-                        entry_fees=entry_fees,
-                        entry_slip=entry_slip,
-                    )
+                cash, position, entry_fees, entry_slip, fee_i, slip_i, op = self._execute_pending(
+                    pending=pending,
+                    bar=bar,
+                    cash=cash,
+                    position=position,
+                    entry_fees=entry_fees,
+                    entry_slip=entry_slip,
                 )
                 total_fees += fee_i
                 total_slip += slip_i
@@ -238,19 +237,19 @@ class BacktestEngine:
             window = ordered[: i + 1]
             if len(window) >= self.strategy.min_bars:
                 signal = self.strategy.generate(window)
-                if signal is not None and signal.action in (
-                    SignalAction.BUY,
-                    SignalAction.SELL,
+                if (
+                    signal is not None
+                    and signal.action in (SignalAction.BUY, SignalAction.SELL)
+                    and (
+                        (signal.action == SignalAction.BUY and position is None)
+                        or (
+                            signal.action == SignalAction.SELL
+                            and position is not None
+                            and position.status == PositionStatus.OPEN
+                        )
+                    )
                 ):
-                    # Only schedule if actionable vs current position state
-                    if signal.action == SignalAction.BUY and position is None:
-                        pending = signal
-                    elif (
-                        signal.action == SignalAction.SELL
-                        and position is not None
-                        and position.status == PositionStatus.OPEN
-                    ):
-                        pending = signal
+                    pending = signal
 
         # Force close at end of data
         if position is not None and position.status == PositionStatus.OPEN:
@@ -311,10 +310,7 @@ class BacktestEngine:
                 "look_ahead_bias": False,
             },
             operations=[
-                {
-                    k: (v.to_dict() if isinstance(v, BacktestTrade) else v)
-                    for k, v in op.items()
-                }
+                {k: (v.to_dict() if isinstance(v, BacktestTrade) else v) for k, v in op.items()}
                 for op in ops
             ],
         )
@@ -340,9 +336,7 @@ class BacktestEngine:
         for c in ordered:
             key = (c.symbol, c.interval.value, c.open_time)
             if key in seen:
-                raise ValueError(
-                    f"Duplicate candle: {c.symbol} {c.interval.value} @ {c.open_time}"
-                )
+                raise ValueError(f"Duplicate candle: {c.symbol} {c.interval.value} @ {c.open_time}")
             seen.add(key)
             if prev_time is not None and c.open_time < prev_time:
                 raise ValueError("Candles out of chronological order after sort")
@@ -390,9 +384,7 @@ class BacktestEngine:
         dict[str, Any] | None,
     ]:
         open_positions = (
-            [position]
-            if position is not None and position.status == PositionStatus.OPEN
-            else []
+            [position] if position is not None and position.status == PositionStatus.OPEN else []
         )
         equity = cash
         if position is not None and position.status == PositionStatus.OPEN:
@@ -434,17 +426,21 @@ class BacktestEngine:
             fee = _q(notional * self.fee_rate)
             total = notional + fee
             if total > cash:
-                return cash, position, entry_fees, entry_slip, _ZERO, _ZERO, {
-                    "bar": bar.open_time.isoformat(),
-                    "event": "skip_insufficient_cash",
-                }
+                return (
+                    cash,
+                    position,
+                    entry_fees,
+                    entry_slip,
+                    _ZERO,
+                    _ZERO,
+                    {
+                        "bar": bar.open_time.isoformat(),
+                        "event": "skip_insufficient_cash",
+                    },
+                )
             cash = _q(cash - total)
-            stop = decision.stop_loss_price or _q(
-                fill * (Decimal("1") - self.stop_loss_pct)
-            )
-            take = decision.take_profit_price or _q(
-                fill * (Decimal("1") + self.take_profit_pct)
-            )
+            stop = decision.stop_loss_price or _q(fill * (Decimal("1") - self.stop_loss_pct))
+            take = decision.take_profit_price or _q(fill * (Decimal("1") + self.take_profit_pct))
             position = Position(
                 symbol=bar.symbol,
                 quantity=decision.quantity,
@@ -503,9 +499,7 @@ class BacktestEngine:
 
         return cash, position, entry_fees, entry_slip, _ZERO, _ZERO, None
 
-    def _check_stops(
-        self, position: Position, bar: Candle
-    ) -> tuple[Decimal, str] | None:
+    def _check_stops(self, position: Position, bar: Candle) -> tuple[Decimal, str] | None:
         if position.stop_loss is not None and bar.low <= position.stop_loss:
             return position.stop_loss, "stop_loss"
         if position.take_profit is not None and bar.high >= position.take_profit:
@@ -557,7 +551,7 @@ class BacktestEngine:
     def export_results(result: BacktestResult, output_dir: Path) -> dict[str, str]:
         """Write JSON + CSV under ``output_dir`` with timestamped filenames."""
         output_dir.mkdir(parents=True, exist_ok=True)
-        ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
         base = f"backtest_{result.symbol}_{result.strategy}_{ts}"
         json_path = output_dir / f"{base}.json"
         csv_path = output_dir / f"{base}_trades.csv"

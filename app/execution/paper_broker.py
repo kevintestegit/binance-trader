@@ -1,6 +1,6 @@
 """PaperBroker — simulated Spot broker with optional SQLite/Postgres persistence.
 
-This is the **only** broker implementation. There is no RealBroker.
+Local simulation mode. No exchange connectivity, no real money.
 
 State model
 -----------

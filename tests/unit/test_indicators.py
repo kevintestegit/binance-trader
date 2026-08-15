@@ -1,12 +1,12 @@
 """Decimal EMA unit tests."""
 
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
 
 from app.domain.candles import Candle, Timeframe
 from app.market.indicators import ema, ema_series
-from datetime import datetime, timedelta, timezone
 
 
 def test_ema_warmup_none() -> None:
@@ -36,12 +36,12 @@ def test_ema_rejects_float() -> None:
 
 
 def test_atr_percent_positive_on_trending_bars() -> None:
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timedelta
 
     from app.domain.candles import Candle, Timeframe
     from app.market.indicators import atr_percent
 
-    t0 = datetime(2024, 1, 1, tzinfo=timezone.utc)
+    t0 = datetime(2024, 1, 1, tzinfo=UTC)
     candles = []
     for i in range(30):
         c = Decimal(str(100 + i))
@@ -67,7 +67,7 @@ def test_atr_percent_positive_on_trending_bars() -> None:
 
 
 def test_ema_series_uses_close() -> None:
-    base = datetime(2024, 1, 1, tzinfo=timezone.utc)
+    base = datetime(2024, 1, 1, tzinfo=UTC)
     candles = []
     for i, px in enumerate([Decimal("10"), Decimal("11"), Decimal("12"), Decimal("13")]):
         candles.append(

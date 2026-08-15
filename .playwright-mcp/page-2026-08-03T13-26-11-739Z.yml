@@ -1,0 +1,3278 @@
+- generic [ref=e2]:
+  - complementary [ref=e3]:
+    - generic [ref=e6]:
+      - generic [ref=e7]: binance-trader
+      - generic [ref=e8]: PaperBroker · paper
+    - generic [ref=e9]:
+      - strong [ref=e10]: Paper local
+      - text: Sem dinheiro real neste modo. Nenhum bot garante lucro.
+    - generic [ref=e11]:
+      - generic [ref=e12]: Conectar conta
+      - combobox "Modo de execução" [ref=e13]:
+        - option "Testnet (fake)"
+        - option "Paper local" [selected]
+        - option "LIVE mainnet (REAL)"
+      - textbox "API Key" [ref=e14]
+      - textbox "API Secret" [ref=e15]
+      - generic [ref=e16]:
+        - checkbox "Trading enabled" [checked] [ref=e17]
+        - text: Trading enabled
+      - generic [ref=e18]:
+        - checkbox "Salvar no .env" [ref=e19]
+        - text: Salvar no .env
+      - button "Conectar / testar" [ref=e20] [cursor=pointer]
+      - generic [ref=e21]: "Modo: paper · ok · realtime · BTCUSDT 1m"
+    - generic [ref=e22]:
+      - generic [ref=e23]: Conexão
+      - generic [ref=e24]: API ok · paper
+      - generic [ref=e27]: Mercado ok
+      - generic [ref=e30]: Agente running
+    - generic [ref=e33]:
+      - generic [ref=e34]: Saldo quote (livre)
+      - generic [ref=e35]: 1,000.00 USDT livre
+      - generic [ref=e36]: Δ — (aguardando próximo ciclo)
+      - generic [ref=e37]: paper · local · Paper local — saldo simulado no SQLite (não é testnet).
+      - generic [ref=e38]:
+        - generic [ref=e39]:
+          - generic [ref=e40]: Livre
+          - text: 1,000.00
+        - generic [ref=e41]:
+          - generic [ref=e42]: Bloqueado
+          - text: "0.00"
+        - generic [ref=e43]:
+          - generic [ref=e44]: Equity est.
+          - text: 1,000.00
+        - generic [ref=e45]:
+          - generic [ref=e46]: PnL realizado
+          - text: "0.00"
+        - generic [ref=e47]:
+          - generic [ref=e48]: Posições
+          - text: "0"
+        - generic [ref=e49]:
+          - generic [ref=e50]: Win rate
+          - text: —
+      - generic [ref=e51]: Carteira (top)
+      - generic [ref=e53]:
+        - generic [ref=e54]: USDT
+        - generic [ref=e55]: 1,000.00
+    - generic [ref=e56]:
+      - generic [ref=e57]: Agente no par
+      - generic [ref=e58]: BTCUSDT · 1m
+      - generic [ref=e59]: "Universo: no pair with micro_bt>0 and score gate"
+      - button "Usar par do gráfico" [ref=e60] [cursor=pointer]
+      - button "Scan top 20 USDT" [ref=e61] [cursor=pointer]
+      - button "Start agente" [ref=e62] [cursor=pointer]
+      - button "Stop" [ref=e63] [cursor=pointer]
+      - button "Tick (1 ciclo)" [ref=e64] [cursor=pointer]
+      - button "Emergency" [ref=e65] [cursor=pointer]
+      - button "Reset emergency" [ref=e66] [cursor=pointer]
+    - generic [ref=e67]:
+      - generic [ref=e68]: Ranking universo (seletivo micro-BT>0)
+      - generic [ref=e69]:
+        - generic [ref=e70]: · BICOUSDT72.2 · -3.63%
+        - generic [ref=e71]: · HOMEUSDT49.0 · -5.35%
+        - generic [ref=e72]: · XRPUSDT45.8 · -3.19%
+        - generic [ref=e73]: · SOLUSDT45.7 · -3.23%
+        - generic [ref=e74]: · ENAUSDT45.6 · -3.25%
+        - generic [ref=e75]: · ZECUSDT44.4 · -5.75%
+        - generic [ref=e76]: · SKHYBUSDT44.2 · -4.87%
+        - generic [ref=e77]: · BNBUSDT43.2 · -4.06%
+    - generic [ref=e78]:
+      - generic [ref=e79]: Como buscar edge (educacional)
+      - list [ref=e80]:
+        - listitem [ref=e81]: Opere só com filtros (tendência + RSI + volume)
+        - listitem [ref=e82]: R:R ≥ 1:2 (SL menor que TP)
+        - listitem [ref=e83]: Poucos trades de qualidade > muitos ruídos
+        - listitem [ref=e84]: Backtest antes de ligar o loop
+        - listitem [ref=e85]: Testnet ≠ lucro real (taxas, liquidez, emoção)
+    - generic [ref=e86]: Spot público para gráficos · ordens só paper/testnet
+  - generic [ref=e87]:
+    - generic [ref=e88]:
+      - generic [ref=e89]: PAR ESCOLHIDO PELO BOT
+      - generic [ref=e90]: BTCUSDT (BTC/USDT)
+      - generic [ref=e91]:
+        - generic [ref=e92]: score —
+        - generic [ref=e93]: micro-BT —
+        - generic [ref=e94]: status monitorando
+      - generic [ref=e95]: Universo automático ativo — varre e troca para o par com edge (micro-BT>0).
+    - banner [ref=e96]:
+      - generic [ref=e97]:
+        - combobox "Moeda de cotação" [ref=e98]:
+          - option "Todas cotações"
+          - option "USDT" [selected]
+          - option "BRL"
+          - option "FDUSD"
+          - option "USDC"
+          - option "BTC"
+          - option "ETH"
+          - option "BNB"
+          - option "EUR"
+          - option "TRY"
+          - option "TUSD"
+          - option "DAI"
+          - option "AED"
+          - option "ARS"
+          - option "COP"
+          - option "EURI"
+          - option "IDR"
+          - option "JPY"
+          - option "KZT"
+          - option "MXN"
+          - option "RLUSD"
+          - option "SOL"
+          - option "U"
+          - option "UAH"
+          - option "USD"
+          - option "USD1"
+          - option "USDS"
+          - option "XRP"
+          - option "ZAR"
+        - searchbox "Buscar (BTC, ETH, SOL…)" [ref=e99]
+        - combobox "Par de trading" [ref=e100]:
+          - option "BTCUSDT" [selected]
+          - option "ETHUSDT"
+          - option "BNBUSDT"
+          - option "SOLUSDT"
+          - option "XRPUSDT"
+          - option "DOGEUSDT"
+          - option "ADAUSDT"
+          - option "AVAXUSDT"
+          - option "LINKUSDT"
+          - option "DOTUSDT"
+          - option "POLUSDT"
+          - option "LTCUSDT"
+          - option "TRXUSDT"
+          - option "SHIBUSDT"
+          - option "PEPEUSDT"
+          - option "SUIUSDT"
+          - option "NEARUSDT"
+          - option "UNIUSDT"
+          - option "ATOMUSDT"
+          - option "0GUSDT"
+          - option "1000CATUSDT"
+          - option "1000CHEEMSUSDT"
+          - option "1000SATSUSDT"
+          - option "1INCHUSDT"
+          - option "1MBABYDOGEUSDT"
+          - option "2ZUSDT"
+          - option "AAOIBUSDT"
+          - option "AAPLBUSDT"
+          - option "AAVEUSDT"
+          - option "ACEUSDT"
+          - option "ACHUSDT"
+          - option "ACMUSDT"
+          - option "ACTUSDT"
+          - option "ACXUSDT"
+          - option "ADXUSDT"
+          - option "AEROUSDT"
+          - option "AEVOUSDT"
+          - option "AGLDUSDT"
+          - option "AIGENSYNUSDT"
+          - option "AIUSDT"
+          - option "AIXBTUSDT"
+          - option "ALGOUSDT"
+          - option "ALICEUSDT"
+          - option "ALLOUSDT"
+          - option "ALPINEUSDT"
+          - option "ALTUSDT"
+          - option "AMATBUSDT"
+          - option "AMDBUSDT"
+          - option "AMPUSDT"
+          - option "AMZNBUSDT"
+          - option "ANIMEUSDT"
+          - option "ANKRUSDT"
+          - option "APEUSDT"
+          - option "API3USDT"
+          - option "APTUSDT"
+          - option "ARBUSDT"
+          - option "ARKMUSDT"
+          - option "ARKUSDT"
+          - option "ARMBUSDT"
+          - option "ARPAUSDT"
+          - option "ARUSDT"
+          - option "ASRUSDT"
+          - option "ASTERUSDT"
+          - option "ASTRUSDT"
+          - option "ATMUSDT"
+          - option "ATUSDT"
+          - option "AUCTIONUSDT"
+          - option "AUDIOUSDT"
+          - option "AUSDT"
+          - option "AVAUSDT"
+          - option "AVGOBUSDT"
+          - option "AVNTUSDT"
+          - option "AWEUSDT"
+          - option "AXLUSDT"
+          - option "AXSUSDT"
+          - option "AXTIBUSDT"
+          - option "BABABUSDT"
+          - option "BABYUSDT"
+          - option "BANANAS31USDT"
+          - option "BANANAUSDT"
+          - option "BANDUSDT"
+          - option "BANKUSDT"
+          - option "BARDUSDT"
+          - option "BARUSDT"
+          - option "BATUSDT"
+          - option "BBUSDT"
+          - option "BCHUSDT"
+          - option "BEAMXUSDT"
+          - option "BEBUSDT"
+          - option "BELUSDT"
+          - option "BERAUSDT"
+          - option "BFUSDUSDT"
+          - option "BICOUSDT"
+          - option "BIGTIMEUSDT"
+          - option "BIOUSDT"
+          - option "BLURUSDT"
+          - option "BMTUSDT"
+          - option "BNSOLUSDT"
+          - option "BNTUSDT"
+          - option "BOMEUSDT"
+          - option "BONKUSDT"
+          - option "BREVUSDT"
+          - option "BROCCOLI714USDT"
+          - option "BTTCUSDT"
+          - option "C98USDT"
+          - option "CAKEUSDT"
+          - option "CATIUSDT"
+          - option "CBRSBUSDT"
+          - option "CELOUSDT"
+          - option "CELRUSDT"
+          - option "CETUSUSDT"
+          - option "CFGUSDT"
+          - option "CFXUSDT"
+          - option "CGPTUSDT"
+          - option "CHIPUSDT"
+          - option "CHRUSDT"
+          - option "CHZUSDT"
+          - option "CITYUSDT"
+          - option "CKBUSDT"
+          - option "COINBUSDT"
+          - option "COMPUSDT"
+          - option "COOKIEUSDT"
+          - option "COTIUSDT"
+          - option "COWUSDT"
+          - option "CRCLBUSDT"
+          - option "CRVUSDT"
+          - option "CRWVBUSDT"
+          - option "CTKUSDT"
+          - option "CTSIUSDT"
+          - option "CUSDT"
+          - option "CVCUSDT"
+          - option "CVXUSDT"
+          - option "CYBERUSDT"
+          - option "DASHUSDT"
+          - option "DCRUSDT"
+          - option "DELLBUSDT"
+          - option "DEXEUSDT"
+          - option "DGBUSDT"
+          - option "DIAUSDT"
+          - option "DODOUSDT"
+          - option "DOGSUSDT"
+          - option "DOLOUSDT"
+          - option "DRAMBUSDT"
+          - option "DUSKUSDT"
+          - option "DYDXUSDT"
+          - option "DYMUSDT"
+          - option "EDENUSDT"
+          - option "EDUUSDT"
+          - option "EGLDUSDT"
+          - option "EIGENUSDT"
+          - option "ENAUSDT"
+          - option "ENJUSDT"
+          - option "ENSOUSDT"
+          - option "ENSUSDT"
+          - option "EPICUSDT"
+          - option "ERAUSDT"
+          - option "ESPUSDT"
+          - option "ETCUSDT"
+          - option "ETHFIUSDT"
+          - option "EULUSDT"
+          - option "EURIUSDT"
+          - option "EURUSDT"
+          - option "EWYBUSDT"
+          - option "FDUSDUSDT"
+          - option "FETUSDT"
+          - option "FFUSDT"
+          - option "FIDAUSDT"
+          - option "FILUSDT"
+          - option "FLNCBUSDT"
+          - option "FLOKIUSDT"
+          - option "FLOWUSDT"
+          - option "FLUXUSDT"
+          - option "FOGOUSDT"
+          - option "FORMUSDT"
+          - option "FRAXUSDT"
+          - option "FTTUSDT"
+          - option "FUSDT"
+          - option "GALAUSDT"
+          - option "GASUSDT"
+          - option "GENIUSUSDT"
+          - option "GIGGLEUSDT"
+          - option "GLMRUSDT"
+          - option "GLMUSDT"
+          - option "GLWBUSDT"
+          - option "GMTUSDT"
+          - option "GMXUSDT"
+          - option "GNOUSDT"
+          - option "GNSUSDT"
+          - option "GOOGLBUSDT"
+          - option "GPSUSDT"
+          - option "GRAMUSDT"
+          - option "GRTUSDT"
+          - option "GSBUSDT"
+          - option "GTCUSDT"
+          - option "GUNUSDT"
+          - option "GUSDT"
+          - option "HAEDALUSDT"
+          - option "HBARUSDT"
+          - option "HEIUSDT"
+          - option "HEMIUSDT"
+          - option "HFTUSDT"
+          - option "HIVEUSDT"
+          - option "HMSTRUSDT"
+          - option "HOLOUSDT"
+          - option "HOMEUSDT"
+          - option "HOODBUSDT"
+          - option "HOTUSDT"
+          - option "HUMAUSDT"
+          - option "HYPERUSDT"
+          - option "IBMBUSDT"
+          - option "ICPUSDT"
+          - option "ICXUSDT"
+          - option "IDUSDT"
+          - option "ILVUSDT"
+          - option "IMXUSDT"
+          - option "INITUSDT"
+          - option "INJUSDT"
+          - option "INTCBUSDT"
+          - option "INTWBUSDT"
+          - option "IOSTUSDT"
+          - option "IOTAUSDT"
+          - option "IOTXUSDT"
+          - option "IOUSDT"
+          - option "IQUSDT"
+          - option "JASMYUSDT"
+          - option "JOEUSDT"
+          - option "JSTUSDT"
+          - option "JTOUSDT"
+          - option "JUPUSDT"
+          - option "JUVUSDT"
+          - option "KAIAUSDT"
+          - option "KAITOUSDT"
+          - option "KATUSDT"
+          - option "KAVAUSDT"
+          - option "KERNELUSDT"
+          - option "KGSTUSDT"
+          - option "KITEUSDT"
+          - option "KMNOUSDT"
+          - option "KNCUSDT"
+          - option "KORUBUSDT"
+          - option "KSMUSDT"
+          - option "LAUSDT"
+          - option "LAYERUSDT"
+          - option "LAZIOUSDT"
+          - option "LDOUSDT"
+          - option "LINEAUSDT"
+          - option "LISTAUSDT"
+          - option "LITEBUSDT"
+          - option "LPTUSDT"
+          - option "LQTYUSDT"
+          - option "LSKUSDT"
+          - option "LUMIAUSDT"
+          - option "LUNAUSDT"
+          - option "LUNCUSDT"
+          - option "MAGICUSDT"
+          - option "MANAUSDT"
+          - option "MANTAUSDT"
+          - option "MANTRAUSDT"
+          - option "MASKUSDT"
+          - option "MAVUSDT"
+          - option "MBLUSDT"
+          - option "MEGAUSDT"
+          - option "MEMEUSDT"
+          - option "METABUSDT"
+          - option "METISUSDT"
+          - option "METUSDT"
+          - option "MEUSDT"
+          - option "MINAUSDT"
+          - option "MIRAUSDT"
+          - option "MITOUSDT"
+          - option "MMTUSDT"
+          - option "MORPHOUSDT"
+          - option "MOVEUSDT"
+          - option "MOVRUSDT"
+          - option "MRVLBUSDT"
+          - option "MSFTBUSDT"
+          - option "MSTRBUSDT"
+          - option "MTLUSDT"
+          - option "MUBARAKUSDT"
+          - option "MUBUSDT"
+          - option "MUUBUSDT"
+          - option "MVLLBUSDT"
+          - option "NBISBUSDT"
+          - option "NEIROUSDT"
+          - option "NEOUSDT"
+          - option "NEWTUSDT"
+          - option "NEXOUSDT"
+          - option "NIGHTUSDT"
+          - option "NILUSDT"
+          - option "NMRUSDT"
+          - option "NOKBUSDT"
+          - option "NOMUSDT"
+          - option "NOTUSDT"
+          - option "NVDABUSDT"
+          - option "NXPCUSDT"
+          - option "OGNUSDT"
+          - option "OGUSDT"
+          - option "ONDOUSDT"
+          - option "ONEUSDT"
+          - option "ONGUSDT"
+          - option "ONTUSDT"
+          - option "OPENUSDT"
+          - option "OPGUSDT"
+          - option "OPNUSDT"
+          - option "OPUSDT"
+          - option "ORCAUSDT"
+          - option "ORCLBUSDT"
+          - option "ORDIUSDT"
+          - option "OSMOUSDT"
+          - option "PARTIUSDT"
+          - option "PAXGUSDT"
+          - option "PENDLEUSDT"
+          - option "PENGUUSDT"
+          - option "PEOPLEUSDT"
+          - option "PHAUSDT"
+          - option "PIVXUSDT"
+          - option "PIXELUSDT"
+          - option "PLTRBUSDT"
+          - option "PLUMEUSDT"
+          - option "PNUTUSDT"
+          - option "POLYXUSDT"
+          - option "PORTALUSDT"
+          - option "PORTOUSDT"
+          - option "POWRUSDT"
+          - option "PROMUSDT"
+          - option "PROVEUSDT"
+          - option "PSGUSDT"
+          - option "PUMPUSDT"
+          - option "PUNDIXUSDT"
+          - option "PYPLBUSDT"
+          - option "PYRUSDT"
+          - option "PYTHUSDT"
+          - option "QCOMBUSDT"
+          - option "QIUSDT"
+          - option "QKCUSDT"
+          - option "QNTBUSDT"
+          - option "QNTUSDT"
+          - option "QQQBUSDT"
+          - option "QTUMUSDT"
+          - option "QUICKUSDT"
+          - option "RADUSDT"
+          - option "RAREUSDT"
+          - option "RAYUSDT"
+          - option "REDUSDT"
+          - option "RENDERUSDT"
+          - option "REQUSDT"
+          - option "RESOLVUSDT"
+          - option "REUSDT"
+          - option "REZUSDT"
+          - option "RIFUSDT"
+          - option "RKLBBUSDT"
+          - option "RLCUSDT"
+          - option "RLUSDUSDT"
+          - option "ROBOUSDT"
+          - option "RONINUSDT"
+          - option "ROSEUSDT"
+          - option "RPLUSDT"
+          - option "RSRUSDT"
+          - option "RUNEUSDT"
+          - option "RVNUSDT"
+          - option "SAGAUSDT"
+          - option "SAHARAUSDT"
+          - option "SANDUSDT"
+          - option "SANTOSUSDT"
+          - option "SAPIENUSDT"
+          - option "SCRTUSDT"
+          - option "SCRUSDT"
+          - option "SCUSDT"
+          - option "SEIUSDT"
+          - option "SENTUSDT"
+          - option "SFPUSDT"
+          - option "SHELLUSDT"
+          - option "SIGNUSDT"
+          - option "SKHYBUSDT"
+          - option "SKLUSDT"
+          - option "SKYUSDT"
+          - option "SLPUSDT"
+          - option "SMHBUSDT"
+          - option "SNDKBUSDT"
+          - option "SNXUSDT"
+          - option "SNXXBUSDT"
+          - option "SOLVUSDT"
+          - option "SOMIUSDT"
+          - option "SOPHUSDT"
+          - option "SOXLBUSDT"
+          - option "SOXSBUSDT"
+          - option "SPCXBUSDT"
+          - option "SPELLUSDT"
+          - option "SPKUSDT"
+          - option "SPYBUSDT"
+          - option "SSVUSDT"
+          - option "STEEMUSDT"
+          - option "STGUSDT"
+          - option "STORJUSDT"
+          - option "STOUSDT"
+          - option "STRAXUSDT"
+          - option "STRKUSDT"
+          - option "STXUSDT"
+          - option "SUNUSDT"
+          - option "SUPERUSDT"
+          - option "SUSDT"
+          - option "SUSHIUSDT"
+          - option "SXTUSDT"
+          - option "SYNUSDT"
+          - option "SYRUPUSDT"
+          - option "TAOUSDT"
+          - option "TFUELUSDT"
+          - option "THETAUSDT"
+          - option "THEUSDT"
+          - option "TIAUSDT"
+          - option "TKOUSDT"
+          - option "TLMUSDT"
+          - option "TNSRUSDT"
+          - option "TOWNSUSDT"
+          - option "TQQQBUSDT"
+          - option "TRBUSDT"
+          - option "TREEUSDT"
+          - option "TRUMPUSDT"
+          - option "TSLABUSDT"
+          - option "TSMBUSDT"
+          - option "TSTUSDT"
+          - option "TURBOUSDT"
+          - option "TURTLEUSDT"
+          - option "TUSDT"
+          - option "TUSDUSDT"
+          - option "TUTUSDT"
+          - option "TWTUSDT"
+          - option "UMAUSDT"
+          - option "USD1USDT"
+          - option "USDCUSDT"
+          - option "USDEUSDT"
+          - option "USDPUSDT"
+          - option "USDSUSDT"
+          - option "USTCUSDT"
+          - option "USUALUSDT"
+          - option "UUSDT"
+          - option "VANAUSDT"
+          - option "VANRYUSDT"
+          - option "VELODROMEUSDT"
+          - option "VETUSDT"
+          - option "VICUSDT"
+          - option "VIRTUALUSDT"
+          - option "VTHOUSDT"
+          - option "WALUSDT"
+          - option "WAXPUSDT"
+          - option "WBETHUSDT"
+          - option "WBTCUSDT"
+          - option "WCTUSDT"
+          - option "WDCBUSDT"
+          - option "WIFUSDT"
+          - option "WINUSDT"
+          - option "WLDUSDT"
+          - option "WLFIUSDT"
+          - option "WOOUSDT"
+          - option "WUSDT"
+          - option "XAIUSDT"
+          - option "XAUTUSDT"
+          - option "XECUSDT"
+          - option "XLMUSDT"
+          - option "XNOUSDT"
+          - option "XPLUSDT"
+          - option "XTZUSDT"
+          - option "XUSDUSDT"
+          - option "XVGUSDT"
+          - option "XVSUSDT"
+          - option "YBUSDT"
+          - option "YFIUSDT"
+          - option "YGGUSDT"
+          - option "ZAMAUSDT"
+          - option "ZBTUSDT"
+          - option "ZECUSDT"
+          - option "ZENUSDT"
+          - option "ZILUSDT"
+          - option "ZKCUSDT"
+          - option "ZKPUSDT"
+          - option "ZKUSDT"
+          - option "ZROUSDT"
+          - option "ZRXUSDT"
+          - option "币安人生USDT"
+        - textbox "Ou digite o par" [ref=e101]: BTCUSDT
+        - combobox [ref=e102]:
+          - option "1m"
+          - option "5m"
+          - option "15m" [selected]
+          - option "1h"
+          - option "4h"
+          - option "1d"
+        - button "Atualizar" [ref=e103] [cursor=pointer]
+        - button "Coletar" [ref=e104] [cursor=pointer]
+        - generic [ref=e105]: 62,849.45
+      - generic [ref=e106]:
+        - generic [ref=e107]: BTCUSDT · 15m · candlestick · 300 bars
+        - generic [ref=e108]: 62,849.45 (-1.53%) · 1s
+        - generic [ref=e109]: 479 pares · quote USDT · clique para abrir o gráfico
+    - generic [ref=e110]:
+      - generic [ref=e111]:
+        - generic [ref=e112]: Saldo inicial
+        - generic [ref=e113]: 1,000.00 USDT
+      - generic [ref=e114]:
+        - generic [ref=e115]: Saldo atual (livre)
+        - generic [ref=e116]: 1,000.00 USDT
+      - generic [ref=e117]:
+        - generic [ref=e118]: Valor das compras
+        - generic [ref=e119]: 0.00 USDT
+      - generic [ref=e120]:
+        - generic [ref=e121]: Última compra
+        - generic [ref=e122]: Nenhuma ainda
+      - generic [ref=e123]:
+        - generic [ref=e124]: PnL sessão (L/P)
+        - generic [ref=e125]: "0.00"
+      - generic [ref=e126]:
+        - generic [ref=e127]: PnL realizado · aberto
+        - generic [ref=e128]: R 0.00 · A 0.00
+    - generic [ref=e129]:
+      - generic [ref=e130]:
+        - generic [ref=e131]: Iterações
+        - generic [ref=e132]: "22"
+      - generic [ref=e133]:
+        - generic [ref=e134]: BUY / SELL / HOLD
+        - generic [ref=e135]: 0 / 17 / 5
+      - generic [ref=e136]:
+        - generic [ref=e137]: Fills
+        - generic [ref=e138]: "0"
+      - generic [ref=e139]:
+        - generic [ref=e140]: Wins · Loss
+        - generic [ref=e141]: 0 · 0
+      - generic [ref=e142]:
+        - generic [ref=e143]: Filtros / Risk block
+        - generic [ref=e144]: 0 / 17
+      - generic [ref=e145]:
+        - generic [ref=e146]: Resultado
+        - generic [ref=e147]: NEUTRO
+    - generic [ref=e148]:
+      - generic [ref=e149]:
+        - generic [ref=e150]:
+          - text: Mercados Spot
+          - generic [ref=e151]: "479"
+        - table [ref=e153]:
+          - rowgroup [ref=e154]:
+            - row [ref=e155]:
+              - columnheader "Par" [ref=e156]
+              - columnheader "Base" [ref=e157]
+              - columnheader "Quote" [ref=e158]
+              - columnheader "Preço" [ref=e159]
+          - rowgroup [ref=e160]:
+            - row [ref=e161] [cursor=pointer]:
+              - cell "BTCUSDT" [ref=e162]
+              - cell "BTC" [ref=e163]
+              - cell "USDT" [ref=e164]
+              - cell "62,849.09" [ref=e165]
+            - row [ref=e166] [cursor=pointer]:
+              - cell "ETHUSDT" [ref=e167]
+              - cell "ETH" [ref=e168]
+              - cell "USDT" [ref=e169]
+              - cell "1,847.08" [ref=e170]
+            - row [ref=e171] [cursor=pointer]:
+              - cell "BNBUSDT" [ref=e172]
+              - cell "BNB" [ref=e173]
+              - cell "USDT" [ref=e174]
+              - cell "586.9900" [ref=e175]
+            - row [ref=e176] [cursor=pointer]:
+              - cell "SOLUSDT" [ref=e177]
+              - cell "SOL" [ref=e178]
+              - cell "USDT" [ref=e179]
+              - cell "72.6200" [ref=e180]
+            - row [ref=e181] [cursor=pointer]:
+              - cell "XRPUSDT" [ref=e182]
+              - cell "XRP" [ref=e183]
+              - cell "USDT" [ref=e184]
+              - cell "1.0698" [ref=e185]
+            - row [ref=e186] [cursor=pointer]:
+              - cell "DOGEUSDT" [ref=e187]
+              - cell "DOGE" [ref=e188]
+              - cell "USDT" [ref=e189]
+              - cell "0.069830" [ref=e190]
+            - row [ref=e191] [cursor=pointer]:
+              - cell "ADAUSDT" [ref=e192]
+              - cell "ADA" [ref=e193]
+              - cell "USDT" [ref=e194]
+              - cell "0.190500" [ref=e195]
+            - row [ref=e196] [cursor=pointer]:
+              - cell "AVAXUSDT" [ref=e197]
+              - cell "AVAX" [ref=e198]
+              - cell "USDT" [ref=e199]
+              - cell "6.4890" [ref=e200]
+            - row [ref=e201] [cursor=pointer]:
+              - cell "LINKUSDT" [ref=e202]
+              - cell "LINK" [ref=e203]
+              - cell "USDT" [ref=e204]
+              - cell "8.2320" [ref=e205]
+            - row [ref=e206] [cursor=pointer]:
+              - cell "DOTUSDT" [ref=e207]
+              - cell "DOT" [ref=e208]
+              - cell "USDT" [ref=e209]
+              - cell "0.822000" [ref=e210]
+            - row [ref=e211] [cursor=pointer]:
+              - cell "POLUSDT" [ref=e212]
+              - cell "POL" [ref=e213]
+              - cell "USDT" [ref=e214]
+              - cell "0.073510" [ref=e215]
+            - row [ref=e216] [cursor=pointer]:
+              - cell "LTCUSDT" [ref=e217]
+              - cell "LTC" [ref=e218]
+              - cell "USDT" [ref=e219]
+              - cell "44.2200" [ref=e220]
+            - row [ref=e221] [cursor=pointer]:
+              - cell "TRXUSDT" [ref=e222]
+              - cell "TRX" [ref=e223]
+              - cell "USDT" [ref=e224]
+              - cell "0.327300" [ref=e225]
+            - row [ref=e226] [cursor=pointer]:
+              - cell "SHIBUSDT" [ref=e227]
+              - cell "SHIB" [ref=e228]
+              - cell "USDT" [ref=e229]
+              - cell "0.00000486" [ref=e230]
+            - row [ref=e231] [cursor=pointer]:
+              - cell "PEPEUSDT" [ref=e232]
+              - cell "PEPE" [ref=e233]
+              - cell "USDT" [ref=e234]
+              - cell "0.00000289" [ref=e235]
+            - row [ref=e236] [cursor=pointer]:
+              - cell "SUIUSDT" [ref=e237]
+              - cell "SUI" [ref=e238]
+              - cell "USDT" [ref=e239]
+              - cell "0.689400" [ref=e240]
+            - row [ref=e241] [cursor=pointer]:
+              - cell "NEARUSDT" [ref=e242]
+              - cell "NEAR" [ref=e243]
+              - cell "USDT" [ref=e244]
+              - cell "1.7090" [ref=e245]
+            - row [ref=e246] [cursor=pointer]:
+              - cell "UNIUSDT" [ref=e247]
+              - cell "UNI" [ref=e248]
+              - cell "USDT" [ref=e249]
+              - cell "4.0780" [ref=e250]
+            - row [ref=e251] [cursor=pointer]:
+              - cell "ATOMUSDT" [ref=e252]
+              - cell "ATOM" [ref=e253]
+              - cell "USDT" [ref=e254]
+              - cell "1.2860" [ref=e255]
+            - row [ref=e256] [cursor=pointer]:
+              - cell "0GUSDT" [ref=e257]
+              - cell "0G" [ref=e258]
+              - cell "USDT" [ref=e259]
+              - cell "0.140000" [ref=e260]
+            - row [ref=e261] [cursor=pointer]:
+              - cell "1000CATUSDT" [ref=e262]
+              - cell "1000CAT" [ref=e263]
+              - cell "USDT" [ref=e264]
+              - cell "0.00141" [ref=e265]
+            - row [ref=e266] [cursor=pointer]:
+              - cell "1000CHEEMSUSDT" [ref=e267]
+              - cell "1000CHEEMS" [ref=e268]
+              - cell "USDT" [ref=e269]
+              - cell "0.000496" [ref=e270]
+            - row [ref=e271] [cursor=pointer]:
+              - cell "1000SATSUSDT" [ref=e272]
+              - cell "1000SATS" [ref=e273]
+              - cell "USDT" [ref=e274]
+              - cell "0.00001016" [ref=e275]
+            - row [ref=e276] [cursor=pointer]:
+              - cell "1INCHUSDT" [ref=e277]
+              - cell "1INCH" [ref=e278]
+              - cell "USDT" [ref=e279]
+              - cell "0.081300" [ref=e280]
+            - row [ref=e281] [cursor=pointer]:
+              - cell "1MBABYDOGEUSDT" [ref=e282]
+              - cell "1MBABYDOGE" [ref=e283]
+              - cell "USDT" [ref=e284]
+              - cell "0.0003048" [ref=e285]
+            - row [ref=e286] [cursor=pointer]:
+              - cell "2ZUSDT" [ref=e287]
+              - cell "2Z" [ref=e288]
+              - cell "USDT" [ref=e289]
+              - cell "0.055300" [ref=e290]
+            - row [ref=e291] [cursor=pointer]:
+              - cell "AAOIBUSDT" [ref=e292]
+              - cell "AAOIB" [ref=e293]
+              - cell "USDT" [ref=e294]
+              - cell "91.2400" [ref=e295]
+            - row [ref=e296] [cursor=pointer]:
+              - cell "AAPLBUSDT" [ref=e297]
+              - cell "AAPLB" [ref=e298]
+              - cell "USDT" [ref=e299]
+              - cell "310.8000" [ref=e300]
+            - row [ref=e301] [cursor=pointer]:
+              - cell "AAVEUSDT" [ref=e302]
+              - cell "AAVE" [ref=e303]
+              - cell "USDT" [ref=e304]
+              - cell "92.6300" [ref=e305]
+            - row [ref=e306] [cursor=pointer]:
+              - cell "ACEUSDT" [ref=e307]
+              - cell "ACE" [ref=e308]
+              - cell "USDT" [ref=e309]
+              - cell "0.066200" [ref=e310]
+            - row [ref=e311] [cursor=pointer]:
+              - cell "ACHUSDT" [ref=e312]
+              - cell "ACH" [ref=e313]
+              - cell "USDT" [ref=e314]
+              - cell "0.00429" [ref=e315]
+            - row [ref=e316] [cursor=pointer]:
+              - cell "ACMUSDT" [ref=e317]
+              - cell "ACM" [ref=e318]
+              - cell "USDT" [ref=e319]
+              - cell "0.264000" [ref=e320]
+            - row [ref=e321] [cursor=pointer]:
+              - cell "ACTUSDT" [ref=e322]
+              - cell "ACT" [ref=e323]
+              - cell "USDT" [ref=e324]
+              - cell "0.00868" [ref=e325]
+            - row [ref=e326] [cursor=pointer]:
+              - cell "ACXUSDT" [ref=e327]
+              - cell "ACX" [ref=e328]
+              - cell "USDT" [ref=e329]
+              - cell "0.041100" [ref=e330]
+            - row [ref=e331] [cursor=pointer]:
+              - cell "ADXUSDT" [ref=e332]
+              - cell "ADX" [ref=e333]
+              - cell "USDT" [ref=e334]
+              - cell "0.055000" [ref=e335]
+            - row [ref=e336] [cursor=pointer]:
+              - cell "AEROUSDT" [ref=e337]
+              - cell "AERO" [ref=e338]
+              - cell "USDT" [ref=e339]
+              - cell "0.393800" [ref=e340]
+            - row [ref=e341] [cursor=pointer]:
+              - cell "AEVOUSDT" [ref=e342]
+              - cell "AEVO" [ref=e343]
+              - cell "USDT" [ref=e344]
+              - cell "0.019220" [ref=e345]
+            - row [ref=e346] [cursor=pointer]:
+              - cell "AGLDUSDT" [ref=e347]
+              - cell "AGLD" [ref=e348]
+              - cell "USDT" [ref=e349]
+              - cell "0.150600" [ref=e350]
+            - row [ref=e351] [cursor=pointer]:
+              - cell "AIGENSYNUSDT" [ref=e352]
+              - cell "AIGENSYN" [ref=e353]
+              - cell "USDT" [ref=e354]
+              - cell "0.022330" [ref=e355]
+            - row [ref=e356] [cursor=pointer]:
+              - cell "AIUSDT" [ref=e357]
+              - cell "AI" [ref=e358]
+              - cell "USDT" [ref=e359]
+              - cell "0.017400" [ref=e360]
+            - row [ref=e361] [cursor=pointer]:
+              - cell "AIXBTUSDT" [ref=e362]
+              - cell "AIXBT" [ref=e363]
+              - cell "USDT" [ref=e364]
+              - cell "0.017280" [ref=e365]
+            - row [ref=e366] [cursor=pointer]:
+              - cell "ALGOUSDT" [ref=e367]
+              - cell "ALGO" [ref=e368]
+              - cell "USDT" [ref=e369]
+              - cell "0.086700" [ref=e370]
+            - row [ref=e371] [cursor=pointer]:
+              - cell "ALICEUSDT" [ref=e372]
+              - cell "ALICE" [ref=e373]
+              - cell "USDT" [ref=e374]
+              - cell "0.116100" [ref=e375]
+            - row [ref=e376] [cursor=pointer]:
+              - cell "ALLOUSDT" [ref=e377]
+              - cell "ALLO" [ref=e378]
+              - cell "USDT" [ref=e379]
+              - cell "0.265300" [ref=e380]
+            - row [ref=e381] [cursor=pointer]:
+              - cell "ALPINEUSDT" [ref=e382]
+              - cell "ALPINE" [ref=e383]
+              - cell "USDT" [ref=e384]
+              - cell "0.322000" [ref=e385]
+            - row [ref=e386] [cursor=pointer]:
+              - cell "ALTUSDT" [ref=e387]
+              - cell "ALT" [ref=e388]
+              - cell "USDT" [ref=e389]
+              - cell "0.00576" [ref=e390]
+            - row [ref=e391] [cursor=pointer]:
+              - cell "AMATBUSDT" [ref=e392]
+              - cell "AMATB" [ref=e393]
+              - cell "USDT" [ref=e394]
+              - cell "495.0600" [ref=e395]
+            - row [ref=e396] [cursor=pointer]:
+              - cell "AMDBUSDT" [ref=e397]
+              - cell "AMDB" [ref=e398]
+              - cell "USDT" [ref=e399]
+              - cell "463.4200" [ref=e400]
+            - row [ref=e401] [cursor=pointer]:
+              - cell "AMPUSDT" [ref=e402]
+              - cell "AMP" [ref=e403]
+              - cell "USDT" [ref=e404]
+              - cell "0.000396" [ref=e405]
+            - row [ref=e406] [cursor=pointer]:
+              - cell "AMZNBUSDT" [ref=e407]
+              - cell "AMZNB" [ref=e408]
+              - cell "USDT" [ref=e409]
+              - cell "276.0500" [ref=e410]
+            - row [ref=e411] [cursor=pointer]:
+              - cell "ANIMEUSDT" [ref=e412]
+              - cell "ANIME" [ref=e413]
+              - cell "USDT" [ref=e414]
+              - cell "0.00241" [ref=e415]
+            - row [ref=e416] [cursor=pointer]:
+              - cell "ANKRUSDT" [ref=e417]
+              - cell "ANKR" [ref=e418]
+              - cell "USDT" [ref=e419]
+              - cell "0.00339" [ref=e420]
+            - row [ref=e421] [cursor=pointer]:
+              - cell "APEUSDT" [ref=e422]
+              - cell "APE" [ref=e423]
+              - cell "USDT" [ref=e424]
+              - cell "0.129800" [ref=e425]
+            - row [ref=e426] [cursor=pointer]:
+              - cell "API3USDT" [ref=e427]
+              - cell "API3" [ref=e428]
+              - cell "USDT" [ref=e429]
+              - cell "0.190100" [ref=e430]
+            - row [ref=e431] [cursor=pointer]:
+              - cell "APTUSDT" [ref=e432]
+              - cell "APT" [ref=e433]
+              - cell "USDT" [ref=e434]
+              - cell "0.564000" [ref=e435]
+            - row [ref=e436] [cursor=pointer]:
+              - cell "ARBUSDT" [ref=e437]
+              - cell "ARB" [ref=e438]
+              - cell "USDT" [ref=e439]
+              - cell "0.080800" [ref=e440]
+            - row [ref=e441] [cursor=pointer]:
+              - cell "ARKMUSDT" [ref=e442]
+              - cell "ARKM" [ref=e443]
+              - cell "USDT" [ref=e444]
+              - cell "0.093600" [ref=e445]
+            - row [ref=e446] [cursor=pointer]:
+              - cell "ARKUSDT" [ref=e447]
+              - cell "ARK" [ref=e448]
+              - cell "USDT" [ref=e449]
+              - cell "0.093700" [ref=e450]
+            - row [ref=e451] [cursor=pointer]:
+              - cell "ARMBUSDT" [ref=e452]
+              - cell "ARMB" [ref=e453]
+              - cell "USDT" [ref=e454]
+              - cell "232.6700" [ref=e455]
+            - row [ref=e456] [cursor=pointer]:
+              - cell "ARPAUSDT" [ref=e457]
+              - cell "ARPA" [ref=e458]
+              - cell "USDT" [ref=e459]
+              - cell "0.00833" [ref=e460]
+            - row [ref=e461] [cursor=pointer]:
+              - cell "ARUSDT" [ref=e462]
+              - cell "AR" [ref=e463]
+              - cell "USDT" [ref=e464]
+              - cell "1.7860" [ref=e465]
+            - row [ref=e466] [cursor=pointer]:
+              - cell "ASRUSDT" [ref=e467]
+              - cell "ASR" [ref=e468]
+              - cell "USDT" [ref=e469]
+              - cell "0.856000" [ref=e470]
+            - row [ref=e471] [cursor=pointer]:
+              - cell "ASTERUSDT" [ref=e472]
+              - cell "ASTER" [ref=e473]
+              - cell "USDT" [ref=e474]
+              - cell "0.600000" [ref=e475]
+            - row [ref=e476] [cursor=pointer]:
+              - cell "ASTRUSDT" [ref=e477]
+              - cell "ASTR" [ref=e478]
+              - cell "USDT" [ref=e479]
+              - cell "0.004819" [ref=e480]
+            - row [ref=e481] [cursor=pointer]:
+              - cell "ATMUSDT" [ref=e482]
+              - cell "ATM" [ref=e483]
+              - cell "USDT" [ref=e484]
+              - cell "1.6140" [ref=e485]
+            - row [ref=e486] [cursor=pointer]:
+              - cell "ATUSDT" [ref=e487]
+              - cell "AT" [ref=e488]
+              - cell "USDT" [ref=e489]
+              - cell "0.135000" [ref=e490]
+            - row [ref=e491] [cursor=pointer]:
+              - cell "AUCTIONUSDT" [ref=e492]
+              - cell "AUCTION" [ref=e493]
+              - cell "USDT" [ref=e494]
+              - cell "2.9560" [ref=e495]
+            - row [ref=e496] [cursor=pointer]:
+              - cell "AUDIOUSDT" [ref=e497]
+              - cell "AUDIO" [ref=e498]
+              - cell "USDT" [ref=e499]
+              - cell "0.012170" [ref=e500]
+            - row [ref=e501] [cursor=pointer]:
+              - cell "AUSDT" [ref=e502]
+              - cell "A" [ref=e503]
+              - cell "USDT" [ref=e504]
+              - cell "0.063600" [ref=e505]
+            - row [ref=e506] [cursor=pointer]:
+              - cell "AVAUSDT" [ref=e507]
+              - cell "AVA" [ref=e508]
+              - cell "USDT" [ref=e509]
+              - cell "0.176900" [ref=e510]
+            - row [ref=e511] [cursor=pointer]:
+              - cell "AVGOBUSDT" [ref=e512]
+              - cell "AVGOB" [ref=e513]
+              - cell "USDT" [ref=e514]
+              - cell "386.1000" [ref=e515]
+            - row [ref=e516] [cursor=pointer]:
+              - cell "AVNTUSDT" [ref=e517]
+              - cell "AVNT" [ref=e518]
+              - cell "USDT" [ref=e519]
+              - cell "0.079700" [ref=e520]
+            - row [ref=e521] [cursor=pointer]:
+              - cell "AWEUSDT" [ref=e522]
+              - cell "AWE" [ref=e523]
+              - cell "USDT" [ref=e524]
+              - cell "0.057520" [ref=e525]
+            - row [ref=e526] [cursor=pointer]:
+              - cell "AXLUSDT" [ref=e527]
+              - cell "AXL" [ref=e528]
+              - cell "USDT" [ref=e529]
+              - cell "0.036600" [ref=e530]
+            - row [ref=e531] [cursor=pointer]:
+              - cell "AXSUSDT" [ref=e532]
+              - cell "AXS" [ref=e533]
+              - cell "USDT" [ref=e534]
+              - cell "0.830000" [ref=e535]
+            - row [ref=e536] [cursor=pointer]:
+              - cell "AXTIBUSDT" [ref=e537]
+              - cell "AXTIB" [ref=e538]
+              - cell "USDT" [ref=e539]
+              - cell "57.5100" [ref=e540]
+            - row [ref=e541] [cursor=pointer]:
+              - cell "BABABUSDT" [ref=e542]
+              - cell "BABAB" [ref=e543]
+              - cell "USDT" [ref=e544]
+              - cell "126.8700" [ref=e545]
+            - row [ref=e546] [cursor=pointer]:
+              - cell "BABYUSDT" [ref=e547]
+              - cell "BABY" [ref=e548]
+              - cell "USDT" [ref=e549]
+              - cell "0.010700" [ref=e550]
+            - row [ref=e551] [cursor=pointer]:
+              - cell "BANANAS31USDT" [ref=e552]
+              - cell "BANANAS31" [ref=e553]
+              - cell "USDT" [ref=e554]
+              - cell "0.006975" [ref=e555]
+            - row [ref=e556] [cursor=pointer]:
+              - cell "BANANAUSDT" [ref=e557]
+              - cell "BANANA" [ref=e558]
+              - cell "USDT" [ref=e559]
+              - cell "3.5020" [ref=e560]
+            - row [ref=e561] [cursor=pointer]:
+              - cell "BANDUSDT" [ref=e562]
+              - cell "BAND" [ref=e563]
+              - cell "USDT" [ref=e564]
+              - cell "0.155200" [ref=e565]
+            - row [ref=e566] [cursor=pointer]:
+              - cell "BANKUSDT" [ref=e567]
+              - cell "BANK" [ref=e568]
+              - cell "USDT" [ref=e569]
+              - cell "0.042000" [ref=e570]
+            - row [ref=e571] [cursor=pointer]:
+              - cell "BARDUSDT" [ref=e572]
+              - cell "BARD" [ref=e573]
+              - cell "USDT" [ref=e574]
+              - cell "0.107400" [ref=e575]
+            - row [ref=e576] [cursor=pointer]:
+              - cell "BARUSDT" [ref=e577]
+              - cell "BAR" [ref=e578]
+              - cell "USDT" [ref=e579]
+              - cell "0.264000" [ref=e580]
+            - row [ref=e581] [cursor=pointer]:
+              - cell "BATUSDT" [ref=e582]
+              - cell "BAT" [ref=e583]
+              - cell "USDT" [ref=e584]
+              - cell "0.065700" [ref=e585]
+            - row [ref=e586] [cursor=pointer]:
+              - cell "BBUSDT" [ref=e587]
+              - cell "BB" [ref=e588]
+              - cell "USDT" [ref=e589]
+              - cell "0.014090" [ref=e590]
+            - row [ref=e591] [cursor=pointer]:
+              - cell "BCHUSDT" [ref=e592]
+              - cell "BCH" [ref=e593]
+              - cell "USDT" [ref=e594]
+              - cell "210.4000" [ref=e595]
+            - row [ref=e596] [cursor=pointer]:
+              - cell "BEAMXUSDT" [ref=e597]
+              - cell "BEAMX" [ref=e598]
+              - cell "USDT" [ref=e599]
+              - cell "0.001442" [ref=e600]
+            - row [ref=e601] [cursor=pointer]:
+              - cell "BEBUSDT" [ref=e602]
+              - cell "BEB" [ref=e603]
+              - cell "USDT" [ref=e604]
+              - cell "201.0400" [ref=e605]
+            - row [ref=e606] [cursor=pointer]:
+              - cell "BELUSDT" [ref=e607]
+              - cell "BEL" [ref=e608]
+              - cell "USDT" [ref=e609]
+              - cell "0.096300" [ref=e610]
+            - row [ref=e611] [cursor=pointer]:
+              - cell "BERAUSDT" [ref=e612]
+              - cell "BERA" [ref=e613]
+              - cell "USDT" [ref=e614]
+              - cell "0.153400" [ref=e615]
+            - row [ref=e616] [cursor=pointer]:
+              - cell "BFUSDUSDT" [ref=e617]
+              - cell "BFUSD" [ref=e618]
+              - cell "USDT" [ref=e619]
+              - cell "0.999400" [ref=e620]
+            - row [ref=e621] [cursor=pointer]:
+              - cell "BICOUSDT" [ref=e622]
+              - cell "BICO" [ref=e623]
+              - cell "USDT" [ref=e624]
+              - cell "0.019030" [ref=e625]
+            - row [ref=e626] [cursor=pointer]:
+              - cell "BIGTIMEUSDT" [ref=e627]
+              - cell "BIGTIME" [ref=e628]
+              - cell "USDT" [ref=e629]
+              - cell "0.00564" [ref=e630]
+            - row [ref=e631] [cursor=pointer]:
+              - cell "BIOUSDT" [ref=e632]
+              - cell "BIO" [ref=e633]
+              - cell "USDT" [ref=e634]
+              - cell "0.022090" [ref=e635]
+            - row [ref=e636] [cursor=pointer]:
+              - cell "BLURUSDT" [ref=e637]
+              - cell "BLUR" [ref=e638]
+              - cell "USDT" [ref=e639]
+              - cell "0.013590" [ref=e640]
+            - row [ref=e641] [cursor=pointer]:
+              - cell "BMTUSDT" [ref=e642]
+              - cell "BMT" [ref=e643]
+              - cell "USDT" [ref=e644]
+              - cell "0.011960" [ref=e645]
+            - row [ref=e646] [cursor=pointer]:
+              - cell "BNSOLUSDT" [ref=e647]
+              - cell "BNSOL" [ref=e648]
+              - cell "USDT" [ref=e649]
+              - cell "81.7000" [ref=e650]
+            - row [ref=e651] [cursor=pointer]:
+              - cell "BNTUSDT" [ref=e652]
+              - cell "BNT" [ref=e653]
+              - cell "USDT" [ref=e654]
+              - cell "0.263100" [ref=e655]
+            - row [ref=e656] [cursor=pointer]:
+              - cell "BOMEUSDT" [ref=e657]
+              - cell "BOME" [ref=e658]
+              - cell "USDT" [ref=e659]
+              - cell "0.0005961" [ref=e660]
+            - row [ref=e661] [cursor=pointer]:
+              - cell "BONKUSDT" [ref=e662]
+              - cell "BONK" [ref=e663]
+              - cell "USDT" [ref=e664]
+              - cell "0.00000284" [ref=e665]
+            - row [ref=e666] [cursor=pointer]:
+              - cell "BREVUSDT" [ref=e667]
+              - cell "BREV" [ref=e668]
+              - cell "USDT" [ref=e669]
+              - cell "0.070900" [ref=e670]
+            - row [ref=e671] [cursor=pointer]:
+              - cell "BROCCOLI714USDT" [ref=e672]
+              - cell "BROCCOLI714" [ref=e673]
+              - cell "USDT" [ref=e674]
+              - cell "0.014040" [ref=e675]
+            - row [ref=e676] [cursor=pointer]:
+              - cell "BTTCUSDT" [ref=e677]
+              - cell "BTTC" [ref=e678]
+              - cell "USDT" [ref=e679]
+              - cell "0.00000027" [ref=e680]
+            - row [ref=e681] [cursor=pointer]:
+              - cell "C98USDT" [ref=e682]
+              - cell "C98" [ref=e683]
+              - cell "USDT" [ref=e684]
+              - cell "0.012140" [ref=e685]
+            - row [ref=e686] [cursor=pointer]:
+              - cell "CAKEUSDT" [ref=e687]
+              - cell "CAKE" [ref=e688]
+              - cell "USDT" [ref=e689]
+              - cell "1.4350" [ref=e690]
+            - row [ref=e691] [cursor=pointer]:
+              - cell "CATIUSDT" [ref=e692]
+              - cell "CATI" [ref=e693]
+              - cell "USDT" [ref=e694]
+              - cell "0.036640" [ref=e695]
+            - row [ref=e696] [cursor=pointer]:
+              - cell "CBRSBUSDT" [ref=e697]
+              - cell "CBRSB" [ref=e698]
+              - cell "USDT" [ref=e699]
+              - cell "194.9100" [ref=e700]
+            - row [ref=e701] [cursor=pointer]:
+              - cell "CELOUSDT" [ref=e702]
+              - cell "CELO" [ref=e703]
+              - cell "USDT" [ref=e704]
+              - cell "0.061840" [ref=e705]
+            - row [ref=e706] [cursor=pointer]:
+              - cell "CELRUSDT" [ref=e707]
+              - cell "CELR" [ref=e708]
+              - cell "USDT" [ref=e709]
+              - cell "0.001638" [ref=e710]
+            - row [ref=e711] [cursor=pointer]:
+              - cell "CETUSUSDT" [ref=e712]
+              - cell "CETUS" [ref=e713]
+              - cell "USDT" [ref=e714]
+              - cell "0.017750" [ref=e715]
+            - row [ref=e716] [cursor=pointer]:
+              - cell "CFGUSDT" [ref=e717]
+              - cell "CFG" [ref=e718]
+              - cell "USDT" [ref=e719]
+              - cell "0.176200" [ref=e720]
+            - row [ref=e721] [cursor=pointer]:
+              - cell "CFXUSDT" [ref=e722]
+              - cell "CFX" [ref=e723]
+              - cell "USDT" [ref=e724]
+              - cell "0.040770" [ref=e725]
+            - row [ref=e726] [cursor=pointer]:
+              - cell "CGPTUSDT" [ref=e727]
+              - cell "CGPT" [ref=e728]
+              - cell "USDT" [ref=e729]
+              - cell "0.019270" [ref=e730]
+            - row [ref=e731] [cursor=pointer]:
+              - cell "CHIPUSDT" [ref=e732]
+              - cell "CHIP" [ref=e733]
+              - cell "USDT" [ref=e734]
+              - cell "0.024610" [ref=e735]
+            - row [ref=e736] [cursor=pointer]:
+              - cell "CHRUSDT" [ref=e737]
+              - cell "CHR" [ref=e738]
+              - cell "USDT" [ref=e739]
+              - cell "0.012930" [ref=e740]
+            - row [ref=e741] [cursor=pointer]:
+              - cell "CHZUSDT" [ref=e742]
+              - cell "CHZ" [ref=e743]
+              - cell "USDT" [ref=e744]
+              - cell "0.012660" [ref=e745]
+            - row [ref=e746] [cursor=pointer]:
+              - cell "CITYUSDT" [ref=e747]
+              - cell "CITY" [ref=e748]
+              - cell "USDT" [ref=e749]
+              - cell "0.361000" [ref=e750]
+            - row [ref=e751] [cursor=pointer]:
+              - cell "CKBUSDT" [ref=e752]
+              - cell "CKB" [ref=e753]
+              - cell "USDT" [ref=e754]
+              - cell "0.000815" [ref=e755]
+            - row [ref=e756] [cursor=pointer]:
+              - cell "COINBUSDT" [ref=e757]
+              - cell "COINB" [ref=e758]
+              - cell "USDT" [ref=e759]
+              - cell "144.8100" [ref=e760]
+            - row [ref=e761] [cursor=pointer]:
+              - cell "COMPUSDT" [ref=e762]
+              - cell "COMP" [ref=e763]
+              - cell "USDT" [ref=e764]
+              - cell "16.3500" [ref=e765]
+            - row [ref=e766] [cursor=pointer]:
+              - cell "COOKIEUSDT" [ref=e767]
+              - cell "COOKIE" [ref=e768]
+              - cell "USDT" [ref=e769]
+              - cell "0.0077" [ref=e770]
+            - row [ref=e771] [cursor=pointer]:
+              - cell "COTIUSDT" [ref=e772]
+              - cell "COTI" [ref=e773]
+              - cell "USDT" [ref=e774]
+              - cell "0.011550" [ref=e775]
+            - row [ref=e776] [cursor=pointer]:
+              - cell "COWUSDT" [ref=e777]
+              - cell "COW" [ref=e778]
+              - cell "USDT" [ref=e779]
+              - cell "0.112400" [ref=e780]
+            - row [ref=e781] [cursor=pointer]:
+              - cell "CRCLBUSDT" [ref=e782]
+              - cell "CRCLB" [ref=e783]
+              - cell "USDT" [ref=e784]
+              - cell "58.9700" [ref=e785]
+            - row [ref=e786] [cursor=pointer]:
+              - cell "CRVUSDT" [ref=e787]
+              - cell "CRV" [ref=e788]
+              - cell "USDT" [ref=e789]
+              - cell "0.204200" [ref=e790]
+            - row [ref=e791] [cursor=pointer]:
+              - cell "CRWVBUSDT" [ref=e792]
+              - cell "CRWVB" [ref=e793]
+              - cell "USDT" [ref=e794]
+              - cell "70.6800" [ref=e795]
+            - row [ref=e796] [cursor=pointer]:
+              - cell "CTKUSDT" [ref=e797]
+              - cell "CTK" [ref=e798]
+              - cell "USDT" [ref=e799]
+              - cell "0.098400" [ref=e800]
+            - row [ref=e801] [cursor=pointer]:
+              - cell "CTSIUSDT" [ref=e802]
+              - cell "CTSI" [ref=e803]
+              - cell "USDT" [ref=e804]
+              - cell "0.021280" [ref=e805]
+            - row [ref=e806] [cursor=pointer]:
+              - cell "CUSDT" [ref=e807]
+              - cell "C" [ref=e808]
+              - cell "USDT" [ref=e809]
+              - cell "0.054300" [ref=e810]
+            - row [ref=e811] [cursor=pointer]:
+              - cell "CVCUSDT" [ref=e812]
+              - cell "CVC" [ref=e813]
+              - cell "USDT" [ref=e814]
+              - cell "0.018230" [ref=e815]
+            - row [ref=e816] [cursor=pointer]:
+              - cell "CVXUSDT" [ref=e817]
+              - cell "CVX" [ref=e818]
+              - cell "USDT" [ref=e819]
+              - cell "1.2950" [ref=e820]
+            - row [ref=e821] [cursor=pointer]:
+              - cell "CYBERUSDT" [ref=e822]
+              - cell "CYBER" [ref=e823]
+              - cell "USDT" [ref=e824]
+              - cell "0.301000" [ref=e825]
+            - row [ref=e826] [cursor=pointer]:
+              - cell "DASHUSDT" [ref=e827]
+              - cell "DASH" [ref=e828]
+              - cell "USDT" [ref=e829]
+              - cell "31.3100" [ref=e830]
+            - row [ref=e831] [cursor=pointer]:
+              - cell "DCRUSDT" [ref=e832]
+              - cell "DCR" [ref=e833]
+              - cell "USDT" [ref=e834]
+              - cell "13.1200" [ref=e835]
+            - row [ref=e836] [cursor=pointer]:
+              - cell "DELLBUSDT" [ref=e837]
+              - cell "DELLB" [ref=e838]
+              - cell "USDT" [ref=e839]
+              - cell "400.3000" [ref=e840]
+            - row [ref=e841] [cursor=pointer]:
+              - cell "DEXEUSDT" [ref=e842]
+              - cell "DEXE" [ref=e843]
+              - cell "USDT" [ref=e844]
+              - cell "2.1700" [ref=e845]
+            - row [ref=e846] [cursor=pointer]:
+              - cell "DGBUSDT" [ref=e847]
+              - cell "DGB" [ref=e848]
+              - cell "USDT" [ref=e849]
+              - cell "0.00382" [ref=e850]
+            - row [ref=e851] [cursor=pointer]:
+              - cell "DIAUSDT" [ref=e852]
+              - cell "DIA" [ref=e853]
+              - cell "USDT" [ref=e854]
+              - cell "0.115600" [ref=e855]
+            - row [ref=e856] [cursor=pointer]:
+              - cell "DODOUSDT" [ref=e857]
+              - cell "DODO" [ref=e858]
+              - cell "USDT" [ref=e859]
+              - cell "0.018300" [ref=e860]
+            - row [ref=e861] [cursor=pointer]:
+              - cell "DOGSUSDT" [ref=e862]
+              - cell "DOGS" [ref=e863]
+              - cell "USDT" [ref=e864]
+              - cell "0.00003445" [ref=e865]
+            - row [ref=e866] [cursor=pointer]:
+              - cell "DOLOUSDT" [ref=e867]
+              - cell "DOLO" [ref=e868]
+              - cell "USDT" [ref=e869]
+              - cell "0.021640" [ref=e870]
+            - row [ref=e871] [cursor=pointer]:
+              - cell "DRAMBUSDT" [ref=e872]
+              - cell "DRAMB" [ref=e873]
+              - cell "USDT" [ref=e874]
+              - cell "49.0000" [ref=e875]
+            - row [ref=e876] [cursor=pointer]:
+              - cell "DUSKUSDT" [ref=e877]
+              - cell "DUSK" [ref=e878]
+              - cell "USDT" [ref=e879]
+              - cell "0.060900" [ref=e880]
+            - row [ref=e881] [cursor=pointer]:
+              - cell "DYDXUSDT" [ref=e882]
+              - cell "DYDX" [ref=e883]
+              - cell "USDT" [ref=e884]
+              - cell "0.112080" [ref=e885]
+            - row [ref=e886] [cursor=pointer]:
+              - cell "DYMUSDT" [ref=e887]
+              - cell "DYM" [ref=e888]
+              - cell "USDT" [ref=e889]
+              - cell "0.013450" [ref=e890]
+            - row [ref=e891] [cursor=pointer]:
+              - cell "EDENUSDT" [ref=e892]
+              - cell "EDEN" [ref=e893]
+              - cell "USDT" [ref=e894]
+              - cell "0.038250" [ref=e895]
+            - row [ref=e896] [cursor=pointer]:
+              - cell "EDUUSDT" [ref=e897]
+              - cell "EDU" [ref=e898]
+              - cell "USDT" [ref=e899]
+              - cell "0.033600" [ref=e900]
+            - row [ref=e901] [cursor=pointer]:
+              - cell "EGLDUSDT" [ref=e902]
+              - cell "EGLD" [ref=e903]
+              - cell "USDT" [ref=e904]
+              - cell "2.6900" [ref=e905]
+            - row [ref=e906] [cursor=pointer]:
+              - cell "EIGENUSDT" [ref=e907]
+              - cell "EIGEN" [ref=e908]
+              - cell "USDT" [ref=e909]
+              - cell "0.185400" [ref=e910]
+            - row [ref=e911] [cursor=pointer]:
+              - cell "ENAUSDT" [ref=e912]
+              - cell "ENA" [ref=e913]
+              - cell "USDT" [ref=e914]
+              - cell "0.091900" [ref=e915]
+            - row [ref=e916] [cursor=pointer]:
+              - cell "ENJUSDT" [ref=e917]
+              - cell "ENJ" [ref=e918]
+              - cell "USDT" [ref=e919]
+              - cell "0.025950" [ref=e920]
+            - row [ref=e921] [cursor=pointer]:
+              - cell "ENSOUSDT" [ref=e922]
+              - cell "ENSO" [ref=e923]
+              - cell "USDT" [ref=e924]
+              - cell "0.957000" [ref=e925]
+            - row [ref=e926] [cursor=pointer]:
+              - cell "ENSUSDT" [ref=e927]
+              - cell "ENS" [ref=e928]
+              - cell "USDT" [ref=e929]
+              - cell "4.2300" [ref=e930]
+            - row [ref=e931] [cursor=pointer]:
+              - cell "EPICUSDT" [ref=e932]
+              - cell "EPIC" [ref=e933]
+              - cell "USDT" [ref=e934]
+              - cell "0.900900" [ref=e935]
+            - row [ref=e936] [cursor=pointer]:
+              - cell "ERAUSDT" [ref=e937]
+              - cell "ERA" [ref=e938]
+              - cell "USDT" [ref=e939]
+              - cell "0.066000" [ref=e940]
+            - row [ref=e941] [cursor=pointer]:
+              - cell "ESPUSDT" [ref=e942]
+              - cell "ESP" [ref=e943]
+              - cell "USDT" [ref=e944]
+              - cell "0.067310" [ref=e945]
+            - row [ref=e946] [cursor=pointer]:
+              - cell "ETCUSDT" [ref=e947]
+              - cell "ETC" [ref=e948]
+              - cell "USDT" [ref=e949]
+              - cell "6.6000" [ref=e950]
+            - row [ref=e951] [cursor=pointer]:
+              - cell "ETHFIUSDT" [ref=e952]
+              - cell "ETHFI" [ref=e953]
+              - cell "USDT" [ref=e954]
+              - cell "0.392400" [ref=e955]
+            - row [ref=e956] [cursor=pointer]:
+              - cell "EULUSDT" [ref=e957]
+              - cell "EUL" [ref=e958]
+              - cell "USDT" [ref=e959]
+              - cell "1.4650" [ref=e960]
+            - row [ref=e961] [cursor=pointer]:
+              - cell "EURIUSDT" [ref=e962]
+              - cell "EURI" [ref=e963]
+              - cell "USDT" [ref=e964]
+              - cell "1.1537" [ref=e965]
+            - row [ref=e966] [cursor=pointer]:
+              - cell "EURUSDT" [ref=e967]
+              - cell "EUR" [ref=e968]
+              - cell "USDT" [ref=e969]
+              - cell "1.1540" [ref=e970]
+            - row [ref=e971] [cursor=pointer]:
+              - cell "EWYBUSDT" [ref=e972]
+              - cell "EWYB" [ref=e973]
+              - cell "USDT" [ref=e974]
+              - cell "156.1400" [ref=e975]
+            - row [ref=e976] [cursor=pointer]:
+              - cell "FDUSDUSDT" [ref=e977]
+              - cell "FDUSD" [ref=e978]
+              - cell "USDT" [ref=e979]
+              - cell "0.997900" [ref=e980]
+            - row [ref=e981] [cursor=pointer]:
+              - cell "FETUSDT" [ref=e982]
+              - cell "FET" [ref=e983]
+              - cell "USDT" [ref=e984]
+              - cell "0.140700" [ref=e985]
+            - row [ref=e986] [cursor=pointer]:
+              - cell "FFUSDT" [ref=e987]
+              - cell "FF" [ref=e988]
+              - cell "USDT" [ref=e989]
+              - cell "0.064040" [ref=e990]
+            - row [ref=e991] [cursor=pointer]:
+              - cell "FIDAUSDT" [ref=e992]
+              - cell "FIDA" [ref=e993]
+              - cell "USDT" [ref=e994]
+              - cell "0.016750" [ref=e995]
+            - row [ref=e996] [cursor=pointer]:
+              - cell "FILUSDT" [ref=e997]
+              - cell "FIL" [ref=e998]
+              - cell "USDT" [ref=e999]
+              - cell "0.721100" [ref=e1000]
+            - row [ref=e1001] [cursor=pointer]:
+              - cell "FLNCBUSDT" [ref=e1002]
+              - cell "FLNCB" [ref=e1003]
+              - cell "USDT" [ref=e1004]
+              - cell "13.8600" [ref=e1005]
+            - row [ref=e1006] [cursor=pointer]:
+              - cell "FLOKIUSDT" [ref=e1007]
+              - cell "FLOKI" [ref=e1008]
+              - cell "USDT" [ref=e1009]
+              - cell "0.0000204" [ref=e1010]
+            - row [ref=e1011] [cursor=pointer]:
+              - cell "FLOWUSDT" [ref=e1012]
+              - cell "FLOW" [ref=e1013]
+              - cell "USDT" [ref=e1014]
+              - cell "0.026260" [ref=e1015]
+            - row [ref=e1016] [cursor=pointer]:
+              - cell "FLUXUSDT" [ref=e1017]
+              - cell "FLUX" [ref=e1018]
+              - cell "USDT" [ref=e1019]
+              - cell "0.039900" [ref=e1020]
+            - row [ref=e1021] [cursor=pointer]:
+              - cell "FOGOUSDT" [ref=e1022]
+              - cell "FOGO" [ref=e1023]
+              - cell "USDT" [ref=e1024]
+              - cell "0.00832" [ref=e1025]
+            - row [ref=e1026] [cursor=pointer]:
+              - cell "FORMUSDT" [ref=e1027]
+              - cell "FORM" [ref=e1028]
+              - cell "USDT" [ref=e1029]
+              - cell "0.206400" [ref=e1030]
+            - row [ref=e1031] [cursor=pointer]:
+              - cell "FRAXUSDT" [ref=e1032]
+              - cell "FRAX" [ref=e1033]
+              - cell "USDT" [ref=e1034]
+              - cell "0.267300" [ref=e1035]
+            - row [ref=e1036] [cursor=pointer]:
+              - cell "FTTUSDT" [ref=e1037]
+              - cell "FTT" [ref=e1038]
+              - cell "USDT" [ref=e1039]
+              - cell "0.195100" [ref=e1040]
+            - row [ref=e1041] [cursor=pointer]:
+              - cell "FUSDT" [ref=e1042]
+              - cell "F" [ref=e1043]
+              - cell "USDT" [ref=e1044]
+              - cell "0.00281" [ref=e1045]
+            - row [ref=e1046] [cursor=pointer]:
+              - cell "GALAUSDT" [ref=e1047]
+              - cell "GALA" [ref=e1048]
+              - cell "USDT" [ref=e1049]
+              - cell "0.001802" [ref=e1050]
+            - row [ref=e1051] [cursor=pointer]:
+              - cell "GASUSDT" [ref=e1052]
+              - cell "GAS" [ref=e1053]
+              - cell "USDT" [ref=e1054]
+              - cell "0.943000" [ref=e1055]
+            - row [ref=e1056] [cursor=pointer]:
+              - cell "GENIUSUSDT" [ref=e1057]
+              - cell "GENIUS" [ref=e1058]
+              - cell "USDT" [ref=e1059]
+              - cell "0.355400" [ref=e1060]
+            - row [ref=e1061] [cursor=pointer]:
+              - cell "GIGGLEUSDT" [ref=e1062]
+              - cell "GIGGLE" [ref=e1063]
+              - cell "USDT" [ref=e1064]
+              - cell "43.1200" [ref=e1065]
+            - row [ref=e1066] [cursor=pointer]:
+              - cell "GLMRUSDT" [ref=e1067]
+              - cell "GLMR" [ref=e1068]
+              - cell "USDT" [ref=e1069]
+              - cell "0.007523" [ref=e1070]
+            - row [ref=e1071] [cursor=pointer]:
+              - cell "GLMUSDT" [ref=e1072]
+              - cell "GLM" [ref=e1073]
+              - cell "USDT" [ref=e1074]
+              - cell "0.092500" [ref=e1075]
+            - row [ref=e1076] [cursor=pointer]:
+              - cell "GLWBUSDT" [ref=e1077]
+              - cell "GLWB" [ref=e1078]
+              - cell "USDT" [ref=e1079]
+              - cell "135.2200" [ref=e1080]
+            - row [ref=e1081] [cursor=pointer]:
+              - cell "GMTUSDT" [ref=e1082]
+              - cell "GMT" [ref=e1083]
+              - cell "USDT" [ref=e1084]
+              - cell "0.00665" [ref=e1085]
+            - row [ref=e1086] [cursor=pointer]:
+              - cell "GMXUSDT" [ref=e1087]
+              - cell "GMX" [ref=e1088]
+              - cell "USDT" [ref=e1089]
+              - cell "6.1300" [ref=e1090]
+            - row [ref=e1091] [cursor=pointer]:
+              - cell "GNOUSDT" [ref=e1092]
+              - cell "GNO" [ref=e1093]
+              - cell "USDT" [ref=e1094]
+              - cell "103.4600" [ref=e1095]
+            - row [ref=e1096] [cursor=pointer]:
+              - cell "GNSUSDT" [ref=e1097]
+              - cell "GNS" [ref=e1098]
+              - cell "USDT" [ref=e1099]
+              - cell "0.492000" [ref=e1100]
+            - row [ref=e1101] [cursor=pointer]:
+              - cell "GOOGLBUSDT" [ref=e1102]
+              - cell "GOOGLB" [ref=e1103]
+              - cell "USDT" [ref=e1104]
+              - cell "362.2400" [ref=e1105]
+            - row [ref=e1106] [cursor=pointer]:
+              - cell "GPSUSDT" [ref=e1107]
+              - cell "GPS" [ref=e1108]
+              - cell "USDT" [ref=e1109]
+              - cell "0.0083" [ref=e1110]
+            - row [ref=e1111] [cursor=pointer]:
+              - cell "GRAMUSDT" [ref=e1112]
+              - cell "GRAM" [ref=e1113]
+              - cell "USDT" [ref=e1114]
+              - cell "1.4010" [ref=e1115]
+            - row [ref=e1116] [cursor=pointer]:
+              - cell "GRTUSDT" [ref=e1117]
+              - cell "GRT" [ref=e1118]
+              - cell "USDT" [ref=e1119]
+              - cell "0.014700" [ref=e1120]
+            - row [ref=e1121] [cursor=pointer]:
+              - cell "GSBUSDT" [ref=e1122]
+              - cell "GSB" [ref=e1123]
+              - cell "USDT" [ref=e1124]
+              - cell "1,030.11" [ref=e1125]
+            - row [ref=e1126] [cursor=pointer]:
+              - cell "GTCUSDT" [ref=e1127]
+              - cell "GTC" [ref=e1128]
+              - cell "USDT" [ref=e1129]
+              - cell "0.075120" [ref=e1130]
+            - row [ref=e1131] [cursor=pointer]:
+              - cell "GUNUSDT" [ref=e1132]
+              - cell "GUN" [ref=e1133]
+              - cell "USDT" [ref=e1134]
+              - cell "0.00281" [ref=e1135]
+            - row [ref=e1136] [cursor=pointer]:
+              - cell "GUSDT" [ref=e1137]
+              - cell "G" [ref=e1138]
+              - cell "USDT" [ref=e1139]
+              - cell "0.00363" [ref=e1140]
+            - row [ref=e1141] [cursor=pointer]:
+              - cell "HAEDALUSDT" [ref=e1142]
+              - cell "HAEDAL" [ref=e1143]
+              - cell "USDT" [ref=e1144]
+              - cell "0.014760" [ref=e1145]
+            - row [ref=e1146] [cursor=pointer]:
+              - cell "HBARUSDT" [ref=e1147]
+              - cell "HBAR" [ref=e1148]
+              - cell "USDT" [ref=e1149]
+              - cell "0.068980" [ref=e1150]
+            - row [ref=e1151] [cursor=pointer]:
+              - cell "HEIUSDT" [ref=e1152]
+              - cell "HEI" [ref=e1153]
+              - cell "USDT" [ref=e1154]
+              - cell "0.085200" [ref=e1155]
+            - row [ref=e1156] [cursor=pointer]:
+              - cell "HEMIUSDT" [ref=e1157]
+              - cell "HEMI" [ref=e1158]
+              - cell "USDT" [ref=e1159]
+              - cell "0.00457" [ref=e1160]
+            - row [ref=e1161] [cursor=pointer]:
+              - cell "HFTUSDT" [ref=e1162]
+              - cell "HFT" [ref=e1163]
+              - cell "USDT" [ref=e1164]
+              - cell "0.008107" [ref=e1165]
+            - row [ref=e1166] [cursor=pointer]:
+              - cell "HIVEUSDT" [ref=e1167]
+              - cell "HIVE" [ref=e1168]
+              - cell "USDT" [ref=e1169]
+              - cell "0.041900" [ref=e1170]
+            - row [ref=e1171] [cursor=pointer]:
+              - cell "HMSTRUSDT" [ref=e1172]
+              - cell "HMSTR" [ref=e1173]
+              - cell "USDT" [ref=e1174]
+              - cell "0.0001709" [ref=e1175]
+            - row [ref=e1176] [cursor=pointer]:
+              - cell "HOLOUSDT" [ref=e1177]
+              - cell "HOLO" [ref=e1178]
+              - cell "USDT" [ref=e1179]
+              - cell "0.066700" [ref=e1180]
+            - row [ref=e1181] [cursor=pointer]:
+              - cell "HOMEUSDT" [ref=e1182]
+              - cell "HOME" [ref=e1183]
+              - cell "USDT" [ref=e1184]
+              - cell "0.00651" [ref=e1185]
+            - row [ref=e1186] [cursor=pointer]:
+              - cell "HOODBUSDT" [ref=e1187]
+              - cell "HOODB" [ref=e1188]
+              - cell "USDT" [ref=e1189]
+              - cell "86.8100" [ref=e1190]
+            - row [ref=e1191] [cursor=pointer]:
+              - cell "HOTUSDT" [ref=e1192]
+              - cell "HOT" [ref=e1193]
+              - cell "USDT" [ref=e1194]
+              - cell "0.000335" [ref=e1195]
+            - row [ref=e1196] [cursor=pointer]:
+              - cell "HUMAUSDT" [ref=e1197]
+              - cell "HUMA" [ref=e1198]
+              - cell "USDT" [ref=e1199]
+              - cell "0.018850" [ref=e1200]
+            - row [ref=e1201] [cursor=pointer]:
+              - cell "HYPERUSDT" [ref=e1202]
+              - cell "HYPER" [ref=e1203]
+              - cell "USDT" [ref=e1204]
+              - cell "0.062100" [ref=e1205]
+            - row [ref=e1206] [cursor=pointer]:
+              - cell "IBMBUSDT" [ref=e1207]
+              - cell "IBMB" [ref=e1208]
+              - cell "USDT" [ref=e1209]
+              - cell "229.1400" [ref=e1210]
+            - row [ref=e1211] [cursor=pointer]:
+              - cell "ICPUSDT" [ref=e1212]
+              - cell "ICP" [ref=e1213]
+              - cell "USDT" [ref=e1214]
+              - cell "2.0770" [ref=e1215]
+            - row [ref=e1216] [cursor=pointer]:
+              - cell "ICXUSDT" [ref=e1217]
+              - cell "ICX" [ref=e1218]
+              - cell "USDT" [ref=e1219]
+              - cell "0.021600" [ref=e1220]
+            - row [ref=e1221] [cursor=pointer]:
+              - cell "IDUSDT" [ref=e1222]
+              - cell "ID" [ref=e1223]
+              - cell "USDT" [ref=e1224]
+              - cell "0.027000" [ref=e1225]
+            - row [ref=e1226] [cursor=pointer]:
+              - cell "ILVUSDT" [ref=e1227]
+              - cell "ILV" [ref=e1228]
+              - cell "USDT" [ref=e1229]
+              - cell "2.9400" [ref=e1230]
+            - row [ref=e1231] [cursor=pointer]:
+              - cell "IMXUSDT" [ref=e1232]
+              - cell "IMX" [ref=e1233]
+              - cell "USDT" [ref=e1234]
+              - cell "0.111600" [ref=e1235]
+            - row [ref=e1236] [cursor=pointer]:
+              - cell "INITUSDT" [ref=e1237]
+              - cell "INIT" [ref=e1238]
+              - cell "USDT" [ref=e1239]
+              - cell "0.050200" [ref=e1240]
+            - row [ref=e1241] [cursor=pointer]:
+              - cell "INJUSDT" [ref=e1242]
+              - cell "INJ" [ref=e1243]
+              - cell "USDT" [ref=e1244]
+              - cell "4.9720" [ref=e1245]
+            - row [ref=e1246] [cursor=pointer]:
+              - cell "INTCBUSDT" [ref=e1247]
+              - cell "INTCB" [ref=e1248]
+              - cell "USDT" [ref=e1249]
+              - cell "88.2900" [ref=e1250]
+            - row [ref=e1251] [cursor=pointer]:
+              - cell "INTWBUSDT" [ref=e1252]
+              - cell "INTWB" [ref=e1253]
+              - cell "USDT" [ref=e1254]
+              - cell "18.5400" [ref=e1255]
+            - row [ref=e1256] [cursor=pointer]:
+              - cell "IOSTUSDT" [ref=e1257]
+              - cell "IOST" [ref=e1258]
+              - cell "USDT" [ref=e1259]
+              - cell "0.000611" [ref=e1260]
+            - row [ref=e1261] [cursor=pointer]:
+              - cell "IOTAUSDT" [ref=e1262]
+              - cell "IOTA" [ref=e1263]
+              - cell "USDT" [ref=e1264]
+              - cell "0.034200" [ref=e1265]
+            - row [ref=e1266] [cursor=pointer]:
+              - cell "IOTXUSDT" [ref=e1267]
+              - cell "IOTX" [ref=e1268]
+              - cell "USDT" [ref=e1269]
+              - cell "0.00219" [ref=e1270]
+            - row [ref=e1271] [cursor=pointer]:
+              - cell "IOUSDT" [ref=e1272]
+              - cell "IO" [ref=e1273]
+              - cell "USDT" [ref=e1274]
+              - cell "0.128900" [ref=e1275]
+            - row [ref=e1276] [cursor=pointer]:
+              - cell "IQUSDT" [ref=e1277]
+              - cell "IQ" [ref=e1278]
+              - cell "USDT" [ref=e1279]
+              - cell "0.000648" [ref=e1280]
+            - row [ref=e1281] [cursor=pointer]:
+              - cell "JASMYUSDT" [ref=e1282]
+              - cell "JASMY" [ref=e1283]
+              - cell "USDT" [ref=e1284]
+              - cell "0.00429" [ref=e1285]
+            - row [ref=e1286] [cursor=pointer]:
+              - cell "JOEUSDT" [ref=e1287]
+              - cell "JOE" [ref=e1288]
+              - cell "USDT" [ref=e1289]
+              - cell "0.024100" [ref=e1290]
+            - row [ref=e1291] [cursor=pointer]:
+              - cell "JSTUSDT" [ref=e1292]
+              - cell "JST" [ref=e1293]
+              - cell "USDT" [ref=e1294]
+              - cell "0.105860" [ref=e1295]
+            - row [ref=e1296] [cursor=pointer]:
+              - cell "JTOUSDT" [ref=e1297]
+              - cell "JTO" [ref=e1298]
+              - cell "USDT" [ref=e1299]
+              - cell "0.494300" [ref=e1300]
+            - row [ref=e1301] [cursor=pointer]:
+              - cell "JUPUSDT" [ref=e1302]
+              - cell "JUP" [ref=e1303]
+              - cell "USDT" [ref=e1304]
+              - cell "0.191700" [ref=e1305]
+            - row [ref=e1306] [cursor=pointer]:
+              - cell "JUVUSDT" [ref=e1307]
+              - cell "JUV" [ref=e1308]
+              - cell "USDT" [ref=e1309]
+              - cell "0.306000" [ref=e1310]
+            - row [ref=e1311] [cursor=pointer]:
+              - cell "KAIAUSDT" [ref=e1312]
+              - cell "KAIA" [ref=e1313]
+              - cell "USDT" [ref=e1314]
+              - cell "0.026300" [ref=e1315]
+            - row [ref=e1316] [cursor=pointer]:
+              - cell "KAITOUSDT" [ref=e1317]
+              - cell "KAITO" [ref=e1318]
+              - cell "USDT" [ref=e1319]
+              - cell "0.978800" [ref=e1320]
+            - row [ref=e1321] [cursor=pointer]:
+              - cell "KATUSDT" [ref=e1322]
+              - cell "KAT" [ref=e1323]
+              - cell "USDT" [ref=e1324]
+              - cell "0.00427" [ref=e1325]
+            - row [ref=e1326] [cursor=pointer]:
+              - cell "KAVAUSDT" [ref=e1327]
+              - cell "KAVA" [ref=e1328]
+              - cell "USDT" [ref=e1329]
+              - cell "0.040470" [ref=e1330]
+            - row [ref=e1331] [cursor=pointer]:
+              - cell "KERNELUSDT" [ref=e1332]
+              - cell "KERNEL" [ref=e1333]
+              - cell "USDT" [ref=e1334]
+              - cell "0.031000" [ref=e1335]
+            - row [ref=e1336] [cursor=pointer]:
+              - cell "KGSTUSDT" [ref=e1337]
+              - cell "KGST" [ref=e1338]
+              - cell "USDT" [ref=e1339]
+              - cell "0.011445" [ref=e1340]
+            - row [ref=e1341] [cursor=pointer]:
+              - cell "KITEUSDT" [ref=e1342]
+              - cell "KITE" [ref=e1343]
+              - cell "USDT" [ref=e1344]
+              - cell "0.091600" [ref=e1345]
+            - row [ref=e1346] [cursor=pointer]:
+              - cell "KMNOUSDT" [ref=e1347]
+              - cell "KMNO" [ref=e1348]
+              - cell "USDT" [ref=e1349]
+              - cell "0.018000" [ref=e1350]
+            - row [ref=e1351] [cursor=pointer]:
+              - cell "KNCUSDT" [ref=e1352]
+              - cell "KNC" [ref=e1353]
+              - cell "USDT" [ref=e1354]
+              - cell "0.103300" [ref=e1355]
+            - row [ref=e1356] [cursor=pointer]:
+              - cell "KORUBUSDT" [ref=e1357]
+              - cell "KORUB" [ref=e1358]
+              - cell "USDT" [ref=e1359]
+              - cell "14.6500" [ref=e1360]
+            - row [ref=e1361] [cursor=pointer]:
+              - cell "KSMUSDT" [ref=e1362]
+              - cell "KSM" [ref=e1363]
+              - cell "USDT" [ref=e1364]
+              - cell "3.1500" [ref=e1365]
+            - row [ref=e1366] [cursor=pointer]:
+              - cell "LAUSDT" [ref=e1367]
+              - cell "LA" [ref=e1368]
+              - cell "USDT" [ref=e1369]
+              - cell "0.047000" [ref=e1370]
+            - row [ref=e1371] [cursor=pointer]:
+              - cell "LAYERUSDT" [ref=e1372]
+              - cell "LAYER" [ref=e1373]
+              - cell "USDT" [ref=e1374]
+              - cell "0.059500" [ref=e1375]
+            - row [ref=e1376] [cursor=pointer]:
+              - cell "LAZIOUSDT" [ref=e1377]
+              - cell "LAZIO" [ref=e1378]
+              - cell "USDT" [ref=e1379]
+              - cell "0.343000" [ref=e1380]
+            - row [ref=e1381] [cursor=pointer]:
+              - cell "LDOUSDT" [ref=e1382]
+              - cell "LDO" [ref=e1383]
+              - cell "USDT" [ref=e1384]
+              - cell "0.321700" [ref=e1385]
+            - row [ref=e1386] [cursor=pointer]:
+              - cell "LINEAUSDT" [ref=e1387]
+              - cell "LINEA" [ref=e1388]
+              - cell "USDT" [ref=e1389]
+              - cell "0.002203" [ref=e1390]
+            - row [ref=e1391] [cursor=pointer]:
+              - cell "LISTAUSDT" [ref=e1392]
+              - cell "LISTA" [ref=e1393]
+              - cell "USDT" [ref=e1394]
+              - cell "0.050900" [ref=e1395]
+            - row [ref=e1396] [cursor=pointer]:
+              - cell "LITEBUSDT" [ref=e1397]
+              - cell "LITEB" [ref=e1398]
+              - cell "USDT" [ref=e1399]
+              - cell "690.0000" [ref=e1400]
+            - row [ref=e1401] [cursor=pointer]:
+              - cell "LPTUSDT" [ref=e1402]
+              - cell "LPT" [ref=e1403]
+              - cell "USDT" [ref=e1404]
+              - cell "1.2880" [ref=e1405]
+            - row [ref=e1406] [cursor=pointer]:
+              - cell "LQTYUSDT" [ref=e1407]
+              - cell "LQTY" [ref=e1408]
+              - cell "USDT" [ref=e1409]
+              - cell "0.181500" [ref=e1410]
+            - row [ref=e1411] [cursor=pointer]:
+              - cell "LSKUSDT" [ref=e1412]
+              - cell "LSK" [ref=e1413]
+              - cell "USDT" [ref=e1414]
+              - cell "0.072200" [ref=e1415]
+            - row [ref=e1416] [cursor=pointer]:
+              - cell "LUMIAUSDT" [ref=e1417]
+              - cell "LUMIA" [ref=e1418]
+              - cell "USDT" [ref=e1419]
+              - cell "0.074600" [ref=e1420]
+            - row [ref=e1421] [cursor=pointer]:
+              - cell "LUNAUSDT" [ref=e1422]
+              - cell "LUNA" [ref=e1423]
+              - cell "USDT" [ref=e1424]
+              - cell "0.041200" [ref=e1425]
+            - row [ref=e1426] [cursor=pointer]:
+              - cell "LUNCUSDT" [ref=e1427]
+              - cell "LUNC" [ref=e1428]
+              - cell "USDT" [ref=e1429]
+              - cell "0.00004971" [ref=e1430]
+            - row [ref=e1431] [cursor=pointer]:
+              - cell "MAGICUSDT" [ref=e1432]
+              - cell "MAGIC" [ref=e1433]
+              - cell "USDT" [ref=e1434]
+              - cell "0.042300" [ref=e1435]
+            - row [ref=e1436] [cursor=pointer]:
+              - cell "MANAUSDT" [ref=e1437]
+              - cell "MANA" [ref=e1438]
+              - cell "USDT" [ref=e1439]
+              - cell "0.067300" [ref=e1440]
+            - row [ref=e1441] [cursor=pointer]:
+              - cell "MANTAUSDT" [ref=e1442]
+              - cell "MANTA" [ref=e1443]
+              - cell "USDT" [ref=e1444]
+              - cell "0.055810" [ref=e1445]
+            - row [ref=e1446] [cursor=pointer]:
+              - cell "MANTRAUSDT" [ref=e1447]
+              - cell "MANTRA" [ref=e1448]
+              - cell "USDT" [ref=e1449]
+              - cell "0.00558" [ref=e1450]
+            - row [ref=e1451] [cursor=pointer]:
+              - cell "MASKUSDT" [ref=e1452]
+              - cell "MASK" [ref=e1453]
+              - cell "USDT" [ref=e1454]
+              - cell "0.351000" [ref=e1455]
+            - row [ref=e1456] [cursor=pointer]:
+              - cell "MAVUSDT" [ref=e1457]
+              - cell "MAV" [ref=e1458]
+              - cell "USDT" [ref=e1459]
+              - cell "0.00802" [ref=e1460]
+            - row [ref=e1461] [cursor=pointer]:
+              - cell "MBLUSDT" [ref=e1462]
+              - cell "MBL" [ref=e1463]
+              - cell "USDT" [ref=e1464]
+              - cell "0.000638" [ref=e1465]
+            - row [ref=e1466] [cursor=pointer]:
+              - cell "MEGAUSDT" [ref=e1467]
+              - cell "MEGA" [ref=e1468]
+              - cell "USDT" [ref=e1469]
+              - cell "0.036180" [ref=e1470]
+            - row [ref=e1471] [cursor=pointer]:
+              - cell "MEMEUSDT" [ref=e1472]
+              - cell "MEME" [ref=e1473]
+              - cell "USDT" [ref=e1474]
+              - cell "0.0005" [ref=e1475]
+            - row [ref=e1476] [cursor=pointer]:
+              - cell "METABUSDT" [ref=e1477]
+              - cell "METAB" [ref=e1478]
+              - cell "USDT" [ref=e1479]
+              - cell "565.8700" [ref=e1480]
+            - row [ref=e1481] [cursor=pointer]:
+              - cell "METISUSDT" [ref=e1482]
+              - cell "METIS" [ref=e1483]
+              - cell "USDT" [ref=e1484]
+              - cell "2.4600" [ref=e1485]
+            - row [ref=e1486] [cursor=pointer]:
+              - cell "METUSDT" [ref=e1487]
+              - cell "MET" [ref=e1488]
+              - cell "USDT" [ref=e1489]
+              - cell "0.159400" [ref=e1490]
+            - row [ref=e1491] [cursor=pointer]:
+              - cell "MEUSDT" [ref=e1492]
+              - cell "ME" [ref=e1493]
+              - cell "USDT" [ref=e1494]
+              - cell "0.059940" [ref=e1495]
+            - row [ref=e1496] [cursor=pointer]:
+              - cell "MINAUSDT" [ref=e1497]
+              - cell "MINA" [ref=e1498]
+              - cell "USDT" [ref=e1499]
+              - cell "0.040800" [ref=e1500]
+            - row [ref=e1501] [cursor=pointer]:
+              - cell "MIRAUSDT" [ref=e1502]
+              - cell "MIRA" [ref=e1503]
+              - cell "USDT" [ref=e1504]
+              - cell "0.041300" [ref=e1505]
+            - row [ref=e1506] [cursor=pointer]:
+              - cell "MITOUSDT" [ref=e1507]
+              - cell "MITO" [ref=e1508]
+              - cell "USDT" [ref=e1509]
+              - cell "0.021490" [ref=e1510]
+            - row [ref=e1511] [cursor=pointer]:
+              - cell "MMTUSDT" [ref=e1512]
+              - cell "MMT" [ref=e1513]
+              - cell "USDT" [ref=e1514]
+              - cell "0.153000" [ref=e1515]
+            - row [ref=e1516] [cursor=pointer]:
+              - cell "MORPHOUSDT" [ref=e1517]
+              - cell "MORPHO" [ref=e1518]
+              - cell "USDT" [ref=e1519]
+              - cell "1.9140" [ref=e1520]
+            - row [ref=e1521] [cursor=pointer]:
+              - cell "MOVEUSDT" [ref=e1522]
+              - cell "MOVE" [ref=e1523]
+              - cell "USDT" [ref=e1524]
+              - cell "0.0073" [ref=e1525]
+            - row [ref=e1526] [cursor=pointer]:
+              - cell "MOVRUSDT" [ref=e1527]
+              - cell "MOVR" [ref=e1528]
+              - cell "USDT" [ref=e1529]
+              - cell "1.1420" [ref=e1530]
+            - row [ref=e1531] [cursor=pointer]:
+              - cell "MRVLBUSDT" [ref=e1532]
+              - cell "MRVLB" [ref=e1533]
+              - cell "USDT" [ref=e1534]
+              - cell "181.2300" [ref=e1535]
+            - row [ref=e1536] [cursor=pointer]:
+              - cell "MSFTBUSDT" [ref=e1537]
+              - cell "MSFTB" [ref=e1538]
+              - cell "USDT" [ref=e1539]
+              - cell "473.6700" [ref=e1540]
+            - row [ref=e1541] [cursor=pointer]:
+              - cell "MSTRBUSDT" [ref=e1542]
+              - cell "MSTRB" [ref=e1543]
+              - cell "USDT" [ref=e1544]
+              - cell "92.5000" [ref=e1545]
+            - row [ref=e1546] [cursor=pointer]:
+              - cell "MTLUSDT" [ref=e1547]
+              - cell "MTL" [ref=e1548]
+              - cell "USDT" [ref=e1549]
+              - cell "0.203000" [ref=e1550]
+            - row [ref=e1551] [cursor=pointer]:
+              - cell "MUBARAKUSDT" [ref=e1552]
+              - cell "MUBARAK" [ref=e1553]
+              - cell "USDT" [ref=e1554]
+              - cell "0.013010" [ref=e1555]
+            - row [ref=e1556] [cursor=pointer]:
+              - cell "MUBUSDT" [ref=e1557]
+              - cell "MUB" [ref=e1558]
+              - cell "USDT" [ref=e1559]
+              - cell "791.3200" [ref=e1560]
+            - row [ref=e1561] [cursor=pointer]:
+              - cell "MUUBUSDT" [ref=e1562]
+              - cell "MUUB" [ref=e1563]
+              - cell "USDT" [ref=e1564]
+              - cell "21.8000" [ref=e1565]
+            - row [ref=e1566] [cursor=pointer]:
+              - cell "MVLLBUSDT" [ref=e1567]
+              - cell "MVLLB" [ref=e1568]
+              - cell "USDT" [ref=e1569]
+              - cell "18.8900" [ref=e1570]
+            - row [ref=e1571] [cursor=pointer]:
+              - cell "NBISBUSDT" [ref=e1572]
+              - cell "NBISB" [ref=e1573]
+              - cell "USDT" [ref=e1574]
+              - cell "186.3600" [ref=e1575]
+            - row [ref=e1576] [cursor=pointer]:
+              - cell "NEIROUSDT" [ref=e1577]
+              - cell "NEIRO" [ref=e1578]
+              - cell "USDT" [ref=e1579]
+              - cell "0.00006181" [ref=e1580]
+            - row [ref=e1581] [cursor=pointer]:
+              - cell "NEOUSDT" [ref=e1582]
+              - cell "NEO" [ref=e1583]
+              - cell "USDT" [ref=e1584]
+              - cell "1.8610" [ref=e1585]
+            - row [ref=e1586] [cursor=pointer]:
+              - cell "NEWTUSDT" [ref=e1587]
+              - cell "NEWT" [ref=e1588]
+              - cell "USDT" [ref=e1589]
+              - cell "0.039100" [ref=e1590]
+            - row [ref=e1591] [cursor=pointer]:
+              - cell "NEXOUSDT" [ref=e1592]
+              - cell "NEXO" [ref=e1593]
+              - cell "USDT" [ref=e1594]
+              - cell "0.731000" [ref=e1595]
+            - row [ref=e1596] [cursor=pointer]:
+              - cell "NIGHTUSDT" [ref=e1597]
+              - cell "NIGHT" [ref=e1598]
+              - cell "USDT" [ref=e1599]
+              - cell "0.019090" [ref=e1600]
+            - row [ref=e1601] [cursor=pointer]:
+              - cell "NILUSDT" [ref=e1602]
+              - cell "NIL" [ref=e1603]
+              - cell "USDT" [ref=e1604]
+              - cell "0.030500" [ref=e1605]
+            - row [ref=e1606] [cursor=pointer]:
+              - cell "NMRUSDT" [ref=e1607]
+              - cell "NMR" [ref=e1608]
+              - cell "USDT" [ref=e1609]
+              - cell "8.4700" [ref=e1610]
+            - row [ref=e1611] [cursor=pointer]:
+              - cell "NOKBUSDT" [ref=e1612]
+              - cell "NOKB" [ref=e1613]
+              - cell "USDT" [ref=e1614]
+              - cell "8.9700" [ref=e1615]
+            - row [ref=e1616] [cursor=pointer]:
+              - cell "NOMUSDT" [ref=e1617]
+              - cell "NOM" [ref=e1618]
+              - cell "USDT" [ref=e1619]
+              - cell "0.00147" [ref=e1620]
+            - row [ref=e1621] [cursor=pointer]:
+              - cell "NOTUSDT" [ref=e1622]
+              - cell "NOT" [ref=e1623]
+              - cell "USDT" [ref=e1624]
+              - cell "0.000346" [ref=e1625]
+            - row [ref=e1626] [cursor=pointer]:
+              - cell "NVDABUSDT" [ref=e1627]
+              - cell "NVDAB" [ref=e1628]
+              - cell "USDT" [ref=e1629]
+              - cell "198.6800" [ref=e1630]
+            - row [ref=e1631] [cursor=pointer]:
+              - cell "NXPCUSDT" [ref=e1632]
+              - cell "NXPC" [ref=e1633]
+              - cell "USDT" [ref=e1634]
+              - cell "0.236900" [ref=e1635]
+            - row [ref=e1636] [cursor=pointer]:
+              - cell "OGNUSDT" [ref=e1637]
+              - cell "OGN" [ref=e1638]
+              - cell "USDT" [ref=e1639]
+              - cell "0.015250" [ref=e1640]
+            - row [ref=e1641] [cursor=pointer]:
+              - cell "OGUSDT" [ref=e1642]
+              - cell "OG" [ref=e1643]
+              - cell "USDT" [ref=e1644]
+              - cell "2.5220" [ref=e1645]
+            - row [ref=e1646] [cursor=pointer]:
+              - cell "ONDOUSDT" [ref=e1647]
+              - cell "ONDO" [ref=e1648]
+              - cell "USDT" [ref=e1649]
+              - cell "0.374300" [ref=e1650]
+            - row [ref=e1651] [cursor=pointer]:
+              - cell "ONEUSDT" [ref=e1652]
+              - cell "ONE" [ref=e1653]
+              - cell "USDT" [ref=e1654]
+              - cell "0.00123" [ref=e1655]
+            - row [ref=e1656] [cursor=pointer]:
+              - cell "ONGUSDT" [ref=e1657]
+              - cell "ONG" [ref=e1658]
+              - cell "USDT" [ref=e1659]
+              - cell "0.041790" [ref=e1660]
+            - row [ref=e1661] [cursor=pointer]:
+              - cell "ONTUSDT" [ref=e1662]
+              - cell "ONT" [ref=e1663]
+              - cell "USDT" [ref=e1664]
+              - cell "0.037860" [ref=e1665]
+            - row [ref=e1666] [cursor=pointer]:
+              - cell "OPENUSDT" [ref=e1667]
+              - cell "OPEN" [ref=e1668]
+              - cell "USDT" [ref=e1669]
+              - cell "0.186100" [ref=e1670]
+            - row [ref=e1671] [cursor=pointer]:
+              - cell "OPGUSDT" [ref=e1672]
+              - cell "OPG" [ref=e1673]
+              - cell "USDT" [ref=e1674]
+              - cell "0.089700" [ref=e1675]
+            - row [ref=e1676] [cursor=pointer]:
+              - cell "OPNUSDT" [ref=e1677]
+              - cell "OPN" [ref=e1678]
+              - cell "USDT" [ref=e1679]
+              - cell "0.048400" [ref=e1680]
+            - row [ref=e1681] [cursor=pointer]:
+              - cell "OPUSDT" [ref=e1682]
+              - cell "OP" [ref=e1683]
+              - cell "USDT" [ref=e1684]
+              - cell "0.086700" [ref=e1685]
+            - row [ref=e1686] [cursor=pointer]:
+              - cell "ORCAUSDT" [ref=e1687]
+              - cell "ORCA" [ref=e1688]
+              - cell "USDT" [ref=e1689]
+              - cell "1.0740" [ref=e1690]
+            - row [ref=e1691] [cursor=pointer]:
+              - cell "ORCLBUSDT" [ref=e1692]
+              - cell "ORCLB" [ref=e1693]
+              - cell "USDT" [ref=e1694]
+              - cell "132.3700" [ref=e1695]
+            - row [ref=e1696] [cursor=pointer]:
+              - cell "ORDIUSDT" [ref=e1697]
+              - cell "ORDI" [ref=e1698]
+              - cell "USDT" [ref=e1699]
+              - cell "3.4220" [ref=e1700]
+            - row [ref=e1701] [cursor=pointer]:
+              - cell "OSMOUSDT" [ref=e1702]
+              - cell "OSMO" [ref=e1703]
+              - cell "USDT" [ref=e1704]
+              - cell "0.027200" [ref=e1705]
+            - row [ref=e1706] [cursor=pointer]:
+              - cell "PARTIUSDT" [ref=e1707]
+              - cell "PARTI" [ref=e1708]
+              - cell "USDT" [ref=e1709]
+              - cell "0.023700" [ref=e1710]
+            - row [ref=e1711] [cursor=pointer]:
+              - cell "PAXGUSDT" [ref=e1712]
+              - cell "PAXG" [ref=e1713]
+              - cell "USDT" [ref=e1714]
+              - cell "4,032.33" [ref=e1715]
+            - row [ref=e1716] [cursor=pointer]:
+              - cell "PENDLEUSDT" [ref=e1717]
+              - cell "PENDLE" [ref=e1718]
+              - cell "USDT" [ref=e1719]
+              - cell "1.3630" [ref=e1720]
+            - row [ref=e1721] [cursor=pointer]:
+              - cell "PENGUUSDT" [ref=e1722]
+              - cell "PENGU" [ref=e1723]
+              - cell "USDT" [ref=e1724]
+              - cell "0.006128" [ref=e1725]
+            - row [ref=e1726] [cursor=pointer]:
+              - cell "PEOPLEUSDT" [ref=e1727]
+              - cell "PEOPLE" [ref=e1728]
+              - cell "USDT" [ref=e1729]
+              - cell "0.00726" [ref=e1730]
+            - row [ref=e1731] [cursor=pointer]:
+              - cell "PHAUSDT" [ref=e1732]
+              - cell "PHA" [ref=e1733]
+              - cell "USDT" [ref=e1734]
+              - cell "0.019500" [ref=e1735]
+            - row [ref=e1736] [cursor=pointer]:
+              - cell "PIVXUSDT" [ref=e1737]
+              - cell "PIVX" [ref=e1738]
+              - cell "USDT" [ref=e1739]
+              - cell "0.027700" [ref=e1740]
+            - row [ref=e1741] [cursor=pointer]:
+              - cell "PIXELUSDT" [ref=e1742]
+              - cell "PIXEL" [ref=e1743]
+              - cell "USDT" [ref=e1744]
+              - cell "0.00418" [ref=e1745]
+            - row [ref=e1746] [cursor=pointer]:
+              - cell "PLTRBUSDT" [ref=e1747]
+              - cell "PLTRB" [ref=e1748]
+              - cell "USDT" [ref=e1749]
+              - cell "126.3400" [ref=e1750]
+            - row [ref=e1751] [cursor=pointer]:
+              - cell "PLUMEUSDT" [ref=e1752]
+              - cell "PLUME" [ref=e1753]
+              - cell "USDT" [ref=e1754]
+              - cell "0.010610" [ref=e1755]
+            - row [ref=e1756] [cursor=pointer]:
+              - cell "PNUTUSDT" [ref=e1757]
+              - cell "PNUT" [ref=e1758]
+              - cell "USDT" [ref=e1759]
+              - cell "0.039300" [ref=e1760]
+            - row [ref=e1761] [cursor=pointer]:
+              - cell "POLYXUSDT" [ref=e1762]
+              - cell "POLYX" [ref=e1763]
+              - cell "USDT" [ref=e1764]
+              - cell "0.032000" [ref=e1765]
+            - row [ref=e1766] [cursor=pointer]:
+              - cell "PORTALUSDT" [ref=e1767]
+              - cell "PORTAL" [ref=e1768]
+              - cell "USDT" [ref=e1769]
+              - cell "0.010130" [ref=e1770]
+            - row [ref=e1771] [cursor=pointer]:
+              - cell "PORTOUSDT" [ref=e1772]
+              - cell "PORTO" [ref=e1773]
+              - cell "USDT" [ref=e1774]
+              - cell "0.452000" [ref=e1775]
+            - row [ref=e1776] [cursor=pointer]:
+              - cell "POWRUSDT" [ref=e1777]
+              - cell "POWR" [ref=e1778]
+              - cell "USDT" [ref=e1779]
+              - cell "0.039500" [ref=e1780]
+            - row [ref=e1781] [cursor=pointer]:
+              - cell "PROMUSDT" [ref=e1782]
+              - cell "PROM" [ref=e1783]
+              - cell "USDT" [ref=e1784]
+              - cell "1.8830" [ref=e1785]
+            - row [ref=e1786] [cursor=pointer]:
+              - cell "PROVEUSDT" [ref=e1787]
+              - cell "PROVE" [ref=e1788]
+              - cell "USDT" [ref=e1789]
+              - cell "0.168300" [ref=e1790]
+            - row [ref=e1791] [cursor=pointer]:
+              - cell "PSGUSDT" [ref=e1792]
+              - cell "PSG" [ref=e1793]
+              - cell "USDT" [ref=e1794]
+              - cell "0.497000" [ref=e1795]
+            - row [ref=e1796] [cursor=pointer]:
+              - cell "PUMPUSDT" [ref=e1797]
+              - cell "PUMP" [ref=e1798]
+              - cell "USDT" [ref=e1799]
+              - cell "0.002108" [ref=e1800]
+            - row [ref=e1801] [cursor=pointer]:
+              - cell "PUNDIXUSDT" [ref=e1802]
+              - cell "PUNDIX" [ref=e1803]
+              - cell "USDT" [ref=e1804]
+              - cell "0.075400" [ref=e1805]
+            - row [ref=e1806] [cursor=pointer]:
+              - cell "PYPLBUSDT" [ref=e1807]
+              - cell "PYPLB" [ref=e1808]
+              - cell "USDT" [ref=e1809]
+              - cell "57.8000" [ref=e1810]
+            - row [ref=e1811] [cursor=pointer]:
+              - cell "PYRUSDT" [ref=e1812]
+              - cell "PYR" [ref=e1813]
+              - cell "USDT" [ref=e1814]
+              - cell "0.061000" [ref=e1815]
+            - row [ref=e1816] [cursor=pointer]:
+              - cell "PYTHUSDT" [ref=e1817]
+              - cell "PYTH" [ref=e1818]
+              - cell "USDT" [ref=e1819]
+              - cell "0.039170" [ref=e1820]
+            - row [ref=e1821] [cursor=pointer]:
+              - cell "QCOMBUSDT" [ref=e1822]
+              - cell "QCOMB" [ref=e1823]
+              - cell "USDT" [ref=e1824]
+              - cell "146.2100" [ref=e1825]
+            - row [ref=e1826] [cursor=pointer]:
+              - cell "QIUSDT" [ref=e1827]
+              - cell "QI" [ref=e1828]
+              - cell "USDT" [ref=e1829]
+              - cell "0.001259" [ref=e1830]
+            - row [ref=e1831] [cursor=pointer]:
+              - cell "QKCUSDT" [ref=e1832]
+              - cell "QKC" [ref=e1833]
+              - cell "USDT" [ref=e1834]
+              - cell "0.001881" [ref=e1835]
+            - row [ref=e1836] [cursor=pointer]:
+              - cell "QNTBUSDT" [ref=e1837]
+              - cell "QNTB" [ref=e1838]
+              - cell "USDT" [ref=e1839]
+              - cell "52.1500" [ref=e1840]
+            - row [ref=e1841] [cursor=pointer]:
+              - cell "QNTUSDT" [ref=e1842]
+              - cell "QNT" [ref=e1843]
+              - cell "USDT" [ref=e1844]
+              - cell "59.9100" [ref=e1845]
+            - row [ref=e1846] [cursor=pointer]:
+              - cell "QQQBUSDT" [ref=e1847]
+              - cell "QQQB" [ref=e1848]
+              - cell "USDT" [ref=e1849]
+              - cell "689.1400" [ref=e1850]
+            - row [ref=e1851] [cursor=pointer]:
+              - cell "QTUMUSDT" [ref=e1852]
+              - cell "QTUM" [ref=e1853]
+              - cell "USDT" [ref=e1854]
+              - cell "0.649000" [ref=e1855]
+            - row [ref=e1856] [cursor=pointer]:
+              - cell "QUICKUSDT" [ref=e1857]
+              - cell "QUICK" [ref=e1858]
+              - cell "USDT" [ref=e1859]
+              - cell "0.00781" [ref=e1860]
+            - row [ref=e1861] [cursor=pointer]:
+              - cell "RADUSDT" [ref=e1862]
+              - cell "RAD" [ref=e1863]
+              - cell "USDT" [ref=e1864]
+              - cell "0.204000" [ref=e1865]
+            - row [ref=e1866] [cursor=pointer]:
+              - cell "RAREUSDT" [ref=e1867]
+              - cell "RARE" [ref=e1868]
+              - cell "USDT" [ref=e1869]
+              - cell "0.012290" [ref=e1870]
+            - row [ref=e1871] [cursor=pointer]:
+              - cell "RAYUSDT" [ref=e1872]
+              - cell "RAY" [ref=e1873]
+              - cell "USDT" [ref=e1874]
+              - cell "0.602100" [ref=e1875]
+            - row [ref=e1876] [cursor=pointer]:
+              - cell "REDUSDT" [ref=e1877]
+              - cell "RED" [ref=e1878]
+              - cell "USDT" [ref=e1879]
+              - cell "0.085900" [ref=e1880]
+            - row [ref=e1881] [cursor=pointer]:
+              - cell "RENDERUSDT" [ref=e1882]
+              - cell "RENDER" [ref=e1883]
+              - cell "USDT" [ref=e1884]
+              - cell "1.3600" [ref=e1885]
+            - row [ref=e1886] [cursor=pointer]:
+              - cell "REQUSDT" [ref=e1887]
+              - cell "REQ" [ref=e1888]
+              - cell "USDT" [ref=e1889]
+              - cell "0.050600" [ref=e1890]
+            - row [ref=e1891] [cursor=pointer]:
+              - cell "RESOLVUSDT" [ref=e1892]
+              - cell "RESOLV" [ref=e1893]
+              - cell "USDT" [ref=e1894]
+              - cell "0.015590" [ref=e1895]
+            - row [ref=e1896] [cursor=pointer]:
+              - cell "REUSDT" [ref=e1897]
+              - cell "RE" [ref=e1898]
+              - cell "USDT" [ref=e1899]
+              - cell "0.397300" [ref=e1900]
+            - row [ref=e1901] [cursor=pointer]:
+              - cell "REZUSDT" [ref=e1902]
+              - cell "REZ" [ref=e1903]
+              - cell "USDT" [ref=e1904]
+              - cell "0.002624" [ref=e1905]
+            - row [ref=e1906] [cursor=pointer]:
+              - cell "RIFUSDT" [ref=e1907]
+              - cell "RIF" [ref=e1908]
+              - cell "USDT" [ref=e1909]
+              - cell "0.080900" [ref=e1910]
+            - row [ref=e1911] [cursor=pointer]:
+              - cell "RKLBBUSDT" [ref=e1912]
+              - cell "RKLBB" [ref=e1913]
+              - cell "USDT" [ref=e1914]
+              - cell "64.1900" [ref=e1915]
+            - row [ref=e1916] [cursor=pointer]:
+              - cell "RLCUSDT" [ref=e1917]
+              - cell "RLC" [ref=e1918]
+              - cell "USDT" [ref=e1919]
+              - cell "0.257900" [ref=e1920]
+            - row [ref=e1921] [cursor=pointer]:
+              - cell "RLUSDUSDT" [ref=e1922]
+              - cell "RLUSD" [ref=e1923]
+              - cell "USDT" [ref=e1924]
+              - cell "1.0013" [ref=e1925]
+            - row [ref=e1926] [cursor=pointer]:
+              - cell "ROBOUSDT" [ref=e1927]
+              - cell "ROBO" [ref=e1928]
+              - cell "USDT" [ref=e1929]
+              - cell "0.011750" [ref=e1930]
+            - row [ref=e1931] [cursor=pointer]:
+              - cell "RONINUSDT" [ref=e1932]
+              - cell "RONIN" [ref=e1933]
+              - cell "USDT" [ref=e1934]
+              - cell "0.048300" [ref=e1935]
+            - row [ref=e1936] [cursor=pointer]:
+              - cell "ROSEUSDT" [ref=e1937]
+              - cell "ROSE" [ref=e1938]
+              - cell "USDT" [ref=e1939]
+              - cell "0.00541" [ref=e1940]
+            - row [ref=e1941] [cursor=pointer]:
+              - cell "RPLUSDT" [ref=e1942]
+              - cell "RPL" [ref=e1943]
+              - cell "USDT" [ref=e1944]
+              - cell "1.5600" [ref=e1945]
+            - row [ref=e1946] [cursor=pointer]:
+              - cell "RSRUSDT" [ref=e1947]
+              - cell "RSR" [ref=e1948]
+              - cell "USDT" [ref=e1949]
+              - cell "0.001249" [ref=e1950]
+            - row [ref=e1951] [cursor=pointer]:
+              - cell "RUNEUSDT" [ref=e1952]
+              - cell "RUNE" [ref=e1953]
+              - cell "USDT" [ref=e1954]
+              - cell "0.439000" [ref=e1955]
+            - row [ref=e1956] [cursor=pointer]:
+              - cell "RVNUSDT" [ref=e1957]
+              - cell "RVN" [ref=e1958]
+              - cell "USDT" [ref=e1959]
+              - cell "0.00354" [ref=e1960]
+            - row [ref=e1961] [cursor=pointer]:
+              - cell "SAGAUSDT" [ref=e1962]
+              - cell "SAGA" [ref=e1963]
+              - cell "USDT" [ref=e1964]
+              - cell "0.013250" [ref=e1965]
+            - row [ref=e1966] [cursor=pointer]:
+              - cell "SAHARAUSDT" [ref=e1967]
+              - cell "SAHARA" [ref=e1968]
+              - cell "USDT" [ref=e1969]
+              - cell "0.00791" [ref=e1970]
+            - row [ref=e1971] [cursor=pointer]:
+              - cell "SANDUSDT" [ref=e1972]
+              - cell "SAND" [ref=e1973]
+              - cell "USDT" [ref=e1974]
+              - cell "0.041990" [ref=e1975]
+            - row [ref=e1976] [cursor=pointer]:
+              - cell "SANTOSUSDT" [ref=e1977]
+              - cell "SANTOS" [ref=e1978]
+              - cell "USDT" [ref=e1979]
+              - cell "0.477000" [ref=e1980]
+            - row [ref=e1981] [cursor=pointer]:
+              - cell "SAPIENUSDT" [ref=e1982]
+              - cell "SAPIEN" [ref=e1983]
+              - cell "USDT" [ref=e1984]
+              - cell "0.078900" [ref=e1985]
+            - row [ref=e1986] [cursor=pointer]:
+              - cell "SCRTUSDT" [ref=e1987]
+              - cell "SCRT" [ref=e1988]
+              - cell "USDT" [ref=e1989]
+              - cell "0.032700" [ref=e1990]
+            - row [ref=e1991] [cursor=pointer]:
+              - cell "SCRUSDT" [ref=e1992]
+              - cell "SCR" [ref=e1993]
+              - cell "USDT" [ref=e1994]
+              - cell "0.019580" [ref=e1995]
+            - row [ref=e1996] [cursor=pointer]:
+              - cell "SCUSDT" [ref=e1997]
+              - cell "SC" [ref=e1998]
+              - cell "USDT" [ref=e1999]
+              - cell "0.000495" [ref=e2000]
+            - row [ref=e2001] [cursor=pointer]:
+              - cell "SEIUSDT" [ref=e2002]
+              - cell "SEI" [ref=e2003]
+              - cell "USDT" [ref=e2004]
+              - cell "0.041440" [ref=e2005]
+            - row [ref=e2006] [cursor=pointer]:
+              - cell "SENTUSDT" [ref=e2007]
+              - cell "SENT" [ref=e2008]
+              - cell "USDT" [ref=e2009]
+              - cell "0.013720" [ref=e2010]
+            - row [ref=e2011] [cursor=pointer]:
+              - cell "SFPUSDT" [ref=e2012]
+              - cell "SFP" [ref=e2013]
+              - cell "USDT" [ref=e2014]
+              - cell "0.216700" [ref=e2015]
+            - row [ref=e2016] [cursor=pointer]:
+              - cell "SHELLUSDT" [ref=e2017]
+              - cell "SHELL" [ref=e2018]
+              - cell "USDT" [ref=e2019]
+              - cell "0.018000" [ref=e2020]
+            - row [ref=e2021] [cursor=pointer]:
+              - cell "SIGNUSDT" [ref=e2022]
+              - cell "SIGN" [ref=e2023]
+              - cell "USDT" [ref=e2024]
+              - cell "0.00662" [ref=e2025]
+            - row [ref=e2026] [cursor=pointer]:
+              - cell "SKHYBUSDT" [ref=e2027]
+              - cell "SKHYB" [ref=e2028]
+              - cell "USDT" [ref=e2029]
+              - cell "139.1100" [ref=e2030]
+            - row [ref=e2031] [cursor=pointer]:
+              - cell "SKLUSDT" [ref=e2032]
+              - cell "SKL" [ref=e2033]
+              - cell "USDT" [ref=e2034]
+              - cell "0.00362" [ref=e2035]
+            - row [ref=e2036] [cursor=pointer]:
+              - cell "SKYUSDT" [ref=e2037]
+              - cell "SKY" [ref=e2038]
+              - cell "USDT" [ref=e2039]
+              - cell "0.055800" [ref=e2040]
+            - row [ref=e2041] [cursor=pointer]:
+              - cell "SLPUSDT" [ref=e2042]
+              - cell "SLP" [ref=e2043]
+              - cell "USDT" [ref=e2044]
+              - cell "0.000533" [ref=e2045]
+            - row [ref=e2046] [cursor=pointer]:
+              - cell "SMHBUSDT" [ref=e2047]
+              - cell "SMHB" [ref=e2048]
+              - cell "USDT" [ref=e2049]
+              - cell "531.9600" [ref=e2050]
+            - row [ref=e2051] [cursor=pointer]:
+              - cell "SNDKBUSDT" [ref=e2052]
+              - cell "SNDKB" [ref=e2053]
+              - cell "USDT" [ref=e2054]
+              - cell "1,163.73" [ref=e2055]
+            - row [ref=e2056] [cursor=pointer]:
+              - cell "SNXUSDT" [ref=e2057]
+              - cell "SNX" [ref=e2058]
+              - cell "USDT" [ref=e2059]
+              - cell "0.215000" [ref=e2060]
+            - row [ref=e2061] [cursor=pointer]:
+              - cell "SNXXBUSDT" [ref=e2062]
+              - cell "SNXXB" [ref=e2063]
+              - cell "USDT" [ref=e2064]
+              - cell "8.5400" [ref=e2065]
+            - row [ref=e2066] [cursor=pointer]:
+              - cell "SOLVUSDT" [ref=e2067]
+              - cell "SOLV" [ref=e2068]
+              - cell "USDT" [ref=e2069]
+              - cell "0.00236" [ref=e2070]
+            - row [ref=e2071] [cursor=pointer]:
+              - cell "SOMIUSDT" [ref=e2072]
+              - cell "SOMI" [ref=e2073]
+              - cell "USDT" [ref=e2074]
+              - cell "0.084200" [ref=e2075]
+            - row [ref=e2076] [cursor=pointer]:
+              - cell "SOPHUSDT" [ref=e2077]
+              - cell "SOPH" [ref=e2078]
+              - cell "USDT" [ref=e2079]
+              - cell "0.00389" [ref=e2080]
+            - row [ref=e2081] [cursor=pointer]:
+              - cell "SOXLBUSDT" [ref=e2082]
+              - cell "SOXLB" [ref=e2083]
+              - cell "USDT" [ref=e2084]
+              - cell "106.0300" [ref=e2085]
+            - row [ref=e2086] [cursor=pointer]:
+              - cell "SOXSBUSDT" [ref=e2087]
+              - cell "SOXSB" [ref=e2088]
+              - cell "USDT" [ref=e2089]
+              - cell "58.0200" [ref=e2090]
+            - row [ref=e2091] [cursor=pointer]:
+              - cell "SPCXBUSDT" [ref=e2092]
+              - cell "SPCXB" [ref=e2093]
+              - cell "USDT" [ref=e2094]
+              - cell "107.0000" [ref=e2095]
+            - row [ref=e2096] [cursor=pointer]:
+              - cell "SPELLUSDT" [ref=e2097]
+              - cell "SPELL" [ref=e2098]
+              - cell "USDT" [ref=e2099]
+              - cell "0.0000772" [ref=e2100]
+            - row [ref=e2101] [cursor=pointer]:
+              - cell "SPKUSDT" [ref=e2102]
+              - cell "SPK" [ref=e2103]
+              - cell "USDT" [ref=e2104]
+              - cell "0.015578" [ref=e2105]
+            - row [ref=e2106] [cursor=pointer]:
+              - cell "SPYBUSDT" [ref=e2107]
+              - cell "SPYB" [ref=e2108]
+              - cell "USDT" [ref=e2109]
+              - cell "752.0600" [ref=e2110]
+            - row [ref=e2111] [cursor=pointer]:
+              - cell "SSVUSDT" [ref=e2112]
+              - cell "SSV" [ref=e2113]
+              - cell "USDT" [ref=e2114]
+              - cell "2.2440" [ref=e2115]
+            - row [ref=e2116] [cursor=pointer]:
+              - cell "STEEMUSDT" [ref=e2117]
+              - cell "STEEM" [ref=e2118]
+              - cell "USDT" [ref=e2119]
+              - cell "0.036560" [ref=e2120]
+            - row [ref=e2121] [cursor=pointer]:
+              - cell "STGUSDT" [ref=e2122]
+              - cell "STG" [ref=e2123]
+              - cell "USDT" [ref=e2124]
+              - cell "0.116300" [ref=e2125]
+            - row [ref=e2126] [cursor=pointer]:
+              - cell "STORJUSDT" [ref=e2127]
+              - cell "STORJ" [ref=e2128]
+              - cell "USDT" [ref=e2129]
+              - cell "0.044300" [ref=e2130]
+            - row [ref=e2131] [cursor=pointer]:
+              - cell "STOUSDT" [ref=e2132]
+              - cell "STO" [ref=e2133]
+              - cell "USDT" [ref=e2134]
+              - cell "0.036500" [ref=e2135]
+            - row [ref=e2136] [cursor=pointer]:
+              - cell "STRAXUSDT" [ref=e2137]
+              - cell "STRAX" [ref=e2138]
+              - cell "USDT" [ref=e2139]
+              - cell "0.00849" [ref=e2140]
+            - row [ref=e2141] [cursor=pointer]:
+              - cell "STRKUSDT" [ref=e2142]
+              - cell "STRK" [ref=e2143]
+              - cell "USDT" [ref=e2144]
+              - cell "0.024710" [ref=e2145]
+            - row [ref=e2146] [cursor=pointer]:
+              - cell "STXUSDT" [ref=e2147]
+              - cell "STX" [ref=e2148]
+              - cell "USDT" [ref=e2149]
+              - cell "0.137700" [ref=e2150]
+            - row [ref=e2151] [cursor=pointer]:
+              - cell "SUNUSDT" [ref=e2152]
+              - cell "SUN" [ref=e2153]
+              - cell "USDT" [ref=e2154]
+              - cell "0.017930" [ref=e2155]
+            - row [ref=e2156] [cursor=pointer]:
+              - cell "SUPERUSDT" [ref=e2157]
+              - cell "SUPER" [ref=e2158]
+              - cell "USDT" [ref=e2159]
+              - cell "0.081600" [ref=e2160]
+            - row [ref=e2161] [cursor=pointer]:
+              - cell "SUSDT" [ref=e2162]
+              - cell "S" [ref=e2163]
+              - cell "USDT" [ref=e2164]
+              - cell "0.022630" [ref=e2165]
+            - row [ref=e2166] [cursor=pointer]:
+              - cell "SUSHIUSDT" [ref=e2167]
+              - cell "SUSHI" [ref=e2168]
+              - cell "USDT" [ref=e2169]
+              - cell "0.157100" [ref=e2170]
+            - row [ref=e2171] [cursor=pointer]:
+              - cell "SXTUSDT" [ref=e2172]
+              - cell "SXT" [ref=e2173]
+              - cell "USDT" [ref=e2174]
+              - cell "0.00689" [ref=e2175]
+            - row [ref=e2176] [cursor=pointer]:
+              - cell "SYNUSDT" [ref=e2177]
+              - cell "SYN" [ref=e2178]
+              - cell "USDT" [ref=e2179]
+              - cell "0.086470" [ref=e2180]
+            - row [ref=e2181] [cursor=pointer]:
+              - cell "SYRUPUSDT" [ref=e2182]
+              - cell "SYRUP" [ref=e2183]
+              - cell "USDT" [ref=e2184]
+              - cell "0.153600" [ref=e2185]
+            - row [ref=e2186] [cursor=pointer]:
+              - cell "TAOUSDT" [ref=e2187]
+              - cell "TAO" [ref=e2188]
+              - cell "USDT" [ref=e2189]
+              - cell "188.6000" [ref=e2190]
+            - row [ref=e2191] [cursor=pointer]:
+              - cell "TFUELUSDT" [ref=e2192]
+              - cell "TFUEL" [ref=e2193]
+              - cell "USDT" [ref=e2194]
+              - cell "0.00728" [ref=e2195]
+            - row [ref=e2196] [cursor=pointer]:
+              - cell "THETAUSDT" [ref=e2197]
+              - cell "THETA" [ref=e2198]
+              - cell "USDT" [ref=e2199]
+              - cell "0.126800" [ref=e2200]
+            - row [ref=e2201] [cursor=pointer]:
+              - cell "THEUSDT" [ref=e2202]
+              - cell "THE" [ref=e2203]
+              - cell "USDT" [ref=e2204]
+              - cell "0.051700" [ref=e2205]
+            - row [ref=e2206] [cursor=pointer]:
+              - cell "TIAUSDT" [ref=e2207]
+              - cell "TIA" [ref=e2208]
+              - cell "USDT" [ref=e2209]
+              - cell "0.333500" [ref=e2210]
+            - row [ref=e2211] [cursor=pointer]:
+              - cell "TKOUSDT" [ref=e2212]
+              - cell "TKO" [ref=e2213]
+              - cell "USDT" [ref=e2214]
+              - cell "0.047000" [ref=e2215]
+            - row [ref=e2216] [cursor=pointer]:
+              - cell "TLMUSDT" [ref=e2217]
+              - cell "TLM" [ref=e2218]
+              - cell "USDT" [ref=e2219]
+              - cell "0.001599" [ref=e2220]
+            - row [ref=e2221] [cursor=pointer]:
+              - cell "TNSRUSDT" [ref=e2222]
+              - cell "TNSR" [ref=e2223]
+              - cell "USDT" [ref=e2224]
+              - cell "0.029800" [ref=e2225]
+            - row [ref=e2226] [cursor=pointer]:
+              - cell "TOWNSUSDT" [ref=e2227]
+              - cell "TOWNS" [ref=e2228]
+              - cell "USDT" [ref=e2229]
+              - cell "0.0021" [ref=e2230]
+            - row [ref=e2231] [cursor=pointer]:
+              - cell "TQQQBUSDT" [ref=e2232]
+              - cell "TQQQB" [ref=e2233]
+              - cell "USDT" [ref=e2234]
+              - cell "64.9700" [ref=e2235]
+            - row [ref=e2236] [cursor=pointer]:
+              - cell "TRBUSDT" [ref=e2237]
+              - cell "TRB" [ref=e2238]
+              - cell "USDT" [ref=e2239]
+              - cell "13.3300" [ref=e2240]
+            - row [ref=e2241] [cursor=pointer]:
+              - cell "TREEUSDT" [ref=e2242]
+              - cell "TREE" [ref=e2243]
+              - cell "USDT" [ref=e2244]
+              - cell "0.033700" [ref=e2245]
+            - row [ref=e2246] [cursor=pointer]:
+              - cell "TRUMPUSDT" [ref=e2247]
+              - cell "TRUMP" [ref=e2248]
+              - cell "USDT" [ref=e2249]
+              - cell "1.4610" [ref=e2250]
+            - row [ref=e2251] [cursor=pointer]:
+              - cell "TSLABUSDT" [ref=e2252]
+              - cell "TSLAB" [ref=e2253]
+              - cell "USDT" [ref=e2254]
+              - cell "312.4500" [ref=e2255]
+            - row [ref=e2256] [cursor=pointer]:
+              - cell "TSMBUSDT" [ref=e2257]
+              - cell "TSMB" [ref=e2258]
+              - cell "USDT" [ref=e2259]
+              - cell "400.7800" [ref=e2260]
+            - row [ref=e2261] [cursor=pointer]:
+              - cell "TSTUSDT" [ref=e2262]
+              - cell "TST" [ref=e2263]
+              - cell "USDT" [ref=e2264]
+              - cell "0.011340" [ref=e2265]
+            - row [ref=e2266] [cursor=pointer]:
+              - cell "TURBOUSDT" [ref=e2267]
+              - cell "TURBO" [ref=e2268]
+              - cell "USDT" [ref=e2269]
+              - cell "0.000787" [ref=e2270]
+            - row [ref=e2271] [cursor=pointer]:
+              - cell "TURTLEUSDT" [ref=e2272]
+              - cell "TURTLE" [ref=e2273]
+              - cell "USDT" [ref=e2274]
+              - cell "0.041200" [ref=e2275]
+            - row [ref=e2276] [cursor=pointer]:
+              - cell "TUSDT" [ref=e2277]
+              - cell "T" [ref=e2278]
+              - cell "USDT" [ref=e2279]
+              - cell "0.00345" [ref=e2280]
+            - row [ref=e2281] [cursor=pointer]:
+              - cell "TUSDUSDT" [ref=e2282]
+              - cell "TUSD" [ref=e2283]
+              - cell "USDT" [ref=e2284]
+              - cell "0.996600" [ref=e2285]
+            - row [ref=e2286] [cursor=pointer]:
+              - cell "TUTUSDT" [ref=e2287]
+              - cell "TUT" [ref=e2288]
+              - cell "USDT" [ref=e2289]
+              - cell "0.020090" [ref=e2290]
+            - row [ref=e2291] [cursor=pointer]:
+              - cell "TWTUSDT" [ref=e2292]
+              - cell "TWT" [ref=e2293]
+              - cell "USDT" [ref=e2294]
+              - cell "0.367000" [ref=e2295]
+            - row [ref=e2296] [cursor=pointer]:
+              - cell "UMAUSDT" [ref=e2297]
+              - cell "UMA" [ref=e2298]
+              - cell "USDT" [ref=e2299]
+              - cell "0.341000" [ref=e2300]
+            - row [ref=e2301] [cursor=pointer]:
+              - cell "USD1USDT" [ref=e2302]
+              - cell "USD1" [ref=e2303]
+              - cell "USDT" [ref=e2304]
+              - cell "1.0001" [ref=e2305]
+            - row [ref=e2306] [cursor=pointer]:
+              - cell "USDCUSDT" [ref=e2307]
+              - cell "USDC" [ref=e2308]
+              - cell "USDT" [ref=e2309]
+              - cell "1.0011" [ref=e2310]
+            - row [ref=e2311] [cursor=pointer]:
+              - cell "USDEUSDT" [ref=e2312]
+              - cell "USDE" [ref=e2313]
+              - cell "USDT" [ref=e2314]
+              - cell "1.0009" [ref=e2315]
+            - row [ref=e2316] [cursor=pointer]:
+              - cell "USDPUSDT" [ref=e2317]
+              - cell "USDP" [ref=e2318]
+              - cell "USDT" [ref=e2319]
+              - cell "1.0002" [ref=e2320]
+            - row [ref=e2321] [cursor=pointer]:
+              - cell "USDSUSDT" [ref=e2322]
+              - cell "USDS" [ref=e2323]
+              - cell "USDT" [ref=e2324]
+              - cell "1.0010" [ref=e2325]
+            - row [ref=e2326] [cursor=pointer]:
+              - cell "USTCUSDT" [ref=e2327]
+              - cell "USTC" [ref=e2328]
+              - cell "USDT" [ref=e2329]
+              - cell "0.00496" [ref=e2330]
+            - row [ref=e2331] [cursor=pointer]:
+              - cell "USUALUSDT" [ref=e2332]
+              - cell "USUAL" [ref=e2333]
+              - cell "USDT" [ref=e2334]
+              - cell "0.00793" [ref=e2335]
+            - row [ref=e2336] [cursor=pointer]:
+              - cell "UUSDT" [ref=e2337]
+              - cell "U" [ref=e2338]
+              - cell "USDT" [ref=e2339]
+              - cell "1.0006" [ref=e2340]
+            - row [ref=e2341] [cursor=pointer]:
+              - cell "VANAUSDT" [ref=e2342]
+              - cell "VANA" [ref=e2343]
+              - cell "USDT" [ref=e2344]
+              - cell "0.831000" [ref=e2345]
+            - row [ref=e2346] [cursor=pointer]:
+              - cell "VANRYUSDT" [ref=e2347]
+              - cell "VANRY" [ref=e2348]
+              - cell "USDT" [ref=e2349]
+              - cell "0.003398" [ref=e2350]
+            - row [ref=e2351] [cursor=pointer]:
+              - cell "VELODROMEUSDT" [ref=e2352]
+              - cell "VELODROME" [ref=e2353]
+              - cell "USDT" [ref=e2354]
+              - cell "0.016160" [ref=e2355]
+            - row [ref=e2356] [cursor=pointer]:
+              - cell "VETUSDT" [ref=e2357]
+              - cell "VET" [ref=e2358]
+              - cell "USDT" [ref=e2359]
+              - cell "0.004698" [ref=e2360]
+            - row [ref=e2361] [cursor=pointer]:
+              - cell "VICUSDT" [ref=e2362]
+              - cell "VIC" [ref=e2363]
+              - cell "USDT" [ref=e2364]
+              - cell "0.041300" [ref=e2365]
+            - row [ref=e2366] [cursor=pointer]:
+              - cell "VIRTUALUSDT" [ref=e2367]
+              - cell "VIRTUAL" [ref=e2368]
+              - cell "USDT" [ref=e2369]
+              - cell "0.559700" [ref=e2370]
+            - row [ref=e2371] [cursor=pointer]:
+              - cell "VTHOUSDT" [ref=e2372]
+              - cell "VTHO" [ref=e2373]
+              - cell "USDT" [ref=e2374]
+              - cell "0.000329" [ref=e2375]
+            - row [ref=e2376] [cursor=pointer]:
+              - cell "WALUSDT" [ref=e2377]
+              - cell "WAL" [ref=e2378]
+              - cell "USDT" [ref=e2379]
+              - cell "0.024900" [ref=e2380]
+            - row [ref=e2381] [cursor=pointer]:
+              - cell "WAXPUSDT" [ref=e2382]
+              - cell "WAXP" [ref=e2383]
+              - cell "USDT" [ref=e2384]
+              - cell "0.0046" [ref=e2385]
+            - row [ref=e2386] [cursor=pointer]:
+              - cell "WBETHUSDT" [ref=e2387]
+              - cell "WBETH" [ref=e2388]
+              - cell "USDT" [ref=e2389]
+              - cell "2,036.52" [ref=e2390]
+            - row [ref=e2391] [cursor=pointer]:
+              - cell "WBTCUSDT" [ref=e2392]
+              - cell "WBTC" [ref=e2393]
+              - cell "USDT" [ref=e2394]
+              - cell "62,897.27" [ref=e2395]
+            - row [ref=e2396] [cursor=pointer]:
+              - cell "WCTUSDT" [ref=e2397]
+              - cell "WCT" [ref=e2398]
+              - cell "USDT" [ref=e2399]
+              - cell "0.035320" [ref=e2400]
+            - row [ref=e2401] [cursor=pointer]:
+              - cell "WDCBUSDT" [ref=e2402]
+              - cell "WDCB" [ref=e2403]
+              - cell "USDT" [ref=e2404]
+              - cell "522.7600" [ref=e2405]
+            - row [ref=e2406] [cursor=pointer]:
+              - cell "WIFUSDT" [ref=e2407]
+              - cell "WIF" [ref=e2408]
+              - cell "USDT" [ref=e2409]
+              - cell "0.138200" [ref=e2410]
+            - row [ref=e2411] [cursor=pointer]:
+              - cell "WINUSDT" [ref=e2412]
+              - cell "WIN" [ref=e2413]
+              - cell "USDT" [ref=e2414]
+              - cell "0.00003028" [ref=e2415]
+            - row [ref=e2416] [cursor=pointer]:
+              - cell "WLDUSDT" [ref=e2417]
+              - cell "WLD" [ref=e2418]
+              - cell "USDT" [ref=e2419]
+              - cell "0.311700" [ref=e2420]
+            - row [ref=e2421] [cursor=pointer]:
+              - cell "WLFIUSDT" [ref=e2422]
+              - cell "WLFI" [ref=e2423]
+              - cell "USDT" [ref=e2424]
+              - cell "0.054400" [ref=e2425]
+            - row [ref=e2426] [cursor=pointer]:
+              - cell "WOOUSDT" [ref=e2427]
+              - cell "WOO" [ref=e2428]
+              - cell "USDT" [ref=e2429]
+              - cell "0.011670" [ref=e2430]
+            - row [ref=e2431] [cursor=pointer]:
+              - cell "WUSDT" [ref=e2432]
+              - cell "W" [ref=e2433]
+              - cell "USDT" [ref=e2434]
+              - cell "0.00815" [ref=e2435]
+            - row [ref=e2436] [cursor=pointer]:
+              - cell "XAIUSDT" [ref=e2437]
+              - cell "XAI" [ref=e2438]
+              - cell "USDT" [ref=e2439]
+              - cell "0.0061" [ref=e2440]
+            - row [ref=e2441] [cursor=pointer]:
+              - cell "XAUTUSDT" [ref=e2442]
+              - cell "XAUT" [ref=e2443]
+              - cell "USDT" [ref=e2444]
+              - cell "4,022.89" [ref=e2445]
+            - row [ref=e2446] [cursor=pointer]:
+              - cell "XECUSDT" [ref=e2447]
+              - cell "XEC" [ref=e2448]
+              - cell "USDT" [ref=e2449]
+              - cell "0.00000656" [ref=e2450]
+            - row [ref=e2451] [cursor=pointer]:
+              - cell "XLMUSDT" [ref=e2452]
+              - cell "XLM" [ref=e2453]
+              - cell "USDT" [ref=e2454]
+              - cell "0.171700" [ref=e2455]
+            - row [ref=e2456] [cursor=pointer]:
+              - cell "XNOUSDT" [ref=e2457]
+              - cell "XNO" [ref=e2458]
+              - cell "USDT" [ref=e2459]
+              - cell "0.391000" [ref=e2460]
+            - row [ref=e2461] [cursor=pointer]:
+              - cell "XPLUSDT" [ref=e2462]
+              - cell "XPL" [ref=e2463]
+              - cell "USDT" [ref=e2464]
+              - cell "0.075840" [ref=e2465]
+            - row [ref=e2466] [cursor=pointer]:
+              - cell "XTZUSDT" [ref=e2467]
+              - cell "XTZ" [ref=e2468]
+              - cell "USDT" [ref=e2469]
+              - cell "0.201600" [ref=e2470]
+            - row [ref=e2471] [cursor=pointer]:
+              - cell "XUSDUSDT" [ref=e2472]
+              - cell "XUSD" [ref=e2473]
+              - cell "USDT" [ref=e2474]
+              - cell "1.0012" [ref=e2475]
+            - row [ref=e2476] [cursor=pointer]:
+              - cell "XVGUSDT" [ref=e2477]
+              - cell "XVG" [ref=e2478]
+              - cell "USDT" [ref=e2479]
+              - cell "0.001926" [ref=e2480]
+            - row [ref=e2481] [cursor=pointer]:
+              - cell "XVSUSDT" [ref=e2482]
+              - cell "XVS" [ref=e2483]
+              - cell "USDT" [ref=e2484]
+              - cell "2.7500" [ref=e2485]
+            - row [ref=e2486] [cursor=pointer]:
+              - cell "YBUSDT" [ref=e2487]
+              - cell "YB" [ref=e2488]
+              - cell "USDT" [ref=e2489]
+              - cell "0.066300" [ref=e2490]
+            - row [ref=e2491] [cursor=pointer]:
+              - cell "YFIUSDT" [ref=e2492]
+              - cell "YFI" [ref=e2493]
+              - cell "USDT" [ref=e2494]
+              - cell "2,135.00" [ref=e2495]
+            - row [ref=e2496] [cursor=pointer]:
+              - cell "YGGUSDT" [ref=e2497]
+              - cell "YGG" [ref=e2498]
+              - cell "USDT" [ref=e2499]
+              - cell "0.018600" [ref=e2500]
+            - row [ref=e2501] [cursor=pointer]:
+              - cell "ZAMAUSDT" [ref=e2502]
+              - cell "ZAMA" [ref=e2503]
+              - cell "USDT" [ref=e2504]
+              - cell "0.052250" [ref=e2505]
+            - row [ref=e2506] [cursor=pointer]:
+              - cell "ZBTUSDT" [ref=e2507]
+              - cell "ZBT" [ref=e2508]
+              - cell "USDT" [ref=e2509]
+              - cell "0.119100" [ref=e2510]
+            - row [ref=e2511] [cursor=pointer]:
+              - cell "ZECUSDT" [ref=e2512]
+              - cell "ZEC" [ref=e2513]
+              - cell "USDT" [ref=e2514]
+              - cell "485.9400" [ref=e2515]
+            - row [ref=e2516] [cursor=pointer]:
+              - cell "ZENUSDT" [ref=e2517]
+              - cell "ZEN" [ref=e2518]
+              - cell "USDT" [ref=e2519]
+              - cell "4.1590" [ref=e2520]
+            - row [ref=e2521] [cursor=pointer]:
+              - cell "ZILUSDT" [ref=e2522]
+              - cell "ZIL" [ref=e2523]
+              - cell "USDT" [ref=e2524]
+              - cell "0.002536" [ref=e2525]
+            - row [ref=e2526] [cursor=pointer]:
+              - cell "ZKCUSDT" [ref=e2527]
+              - cell "ZKC" [ref=e2528]
+              - cell "USDT" [ref=e2529]
+              - cell "0.037500" [ref=e2530]
+            - row [ref=e2531] [cursor=pointer]:
+              - cell "ZKPUSDT" [ref=e2532]
+              - cell "ZKP" [ref=e2533]
+              - cell "USDT" [ref=e2534]
+              - cell "0.045500" [ref=e2535]
+            - row [ref=e2536] [cursor=pointer]:
+              - cell "ZKUSDT" [ref=e2537]
+              - cell "ZK" [ref=e2538]
+              - cell "USDT" [ref=e2539]
+              - cell "0.00792" [ref=e2540]
+            - row [ref=e2541] [cursor=pointer]:
+              - cell "ZROUSDT" [ref=e2542]
+              - cell "ZRO" [ref=e2543]
+              - cell "USDT" [ref=e2544]
+              - cell "0.726000" [ref=e2545]
+            - row [ref=e2546] [cursor=pointer]:
+              - cell "ZRXUSDT" [ref=e2547]
+              - cell "ZRX" [ref=e2548]
+              - cell "USDT" [ref=e2549]
+              - cell "0.080700" [ref=e2550]
+            - row [ref=e2551] [cursor=pointer]:
+              - cell "币安人生USDT" [ref=e2552]
+              - cell "币安人生" [ref=e2553]
+              - cell "USDT" [ref=e2554]
+              - cell "0.535300" [ref=e2555]
+      - generic [ref=e2556]:
+        - generic [ref=e2557]:
+          - generic [ref=e2558]: Candlestick · 1s · scroll zoom · arraste pan
+          - button "Reset zoom" [ref=e2559] [cursor=pointer]
+        - table [ref=e2563]:
+          - row [ref=e2564]:
+            - cell
+            - cell [ref=e2565]:
+              - link "Charting by TradingView" [ref=e2569] [cursor=pointer]:
+                - /url: https://www.tradingview.com/?utm_medium=lwc-link&utm_campaign=lwc-chart&utm_source=127.0.0.1/
+            - cell [ref=e2574]
+          - row [ref=e2578]:
+            - cell
+            - cell [ref=e2579]
+            - cell [ref=e2583]
+    - generic [ref=e2586]:
+      - generic [ref=e2587]:
+        - text: O que o agente está pensando
+        - generic [ref=e2588]: HOLD
+      - generic [ref=e2589]: Downtrend — sem novo cruzamento (aguardando setup)
+      - list [ref=e2590]:
+        - listitem [ref=e2591]: Analisando BTCUSDT no timeframe 1m
+        - listitem [ref=e2592]: Coletando até 220 candles da Binance…
+        - listitem [ref=e2593]: "Histórico ok: 220 barras (fechadas=220), último close=62849.10000000"
+        - listitem [ref=e2594]: "Indicadores: EMA3=62872.13872861 · EMA5=62882.74417072 · RSI=n/a · tendência EMA20=n/a"
+        - listitem [ref=e2595]: "Sinal bruto: HOLD (WEAK) — Downtrend — sem novo cruzamento (aguardando setup)"
+        - listitem [ref=e2596]: "Conta: livre=1000.00000000 USDT · equity=1000.00000000 · posições abertas=0 · PnL não realizado≈0"
+        - listitem [ref=e2597]: Mantendo HOLD — Downtrend — sem novo cruzamento (aguardando setup)
+        - listitem [ref=e2598]: "Resumo: saldo inicial=1000.00000000 · atual=1000.00000000 · compras=0 · PnL sessão=0E-8 (neutro)"
+    - generic [ref=e2599]:
+      - generic [ref=e2600]:
+        - generic [ref=e2601]: Status do agente
+        - generic [ref=e2602]: "running: true modo: paper / PaperBroker par: BTCUSDT 1m poll: 2s · iter: 22 strategy: ema_cross_3_5 (raw_cross) força mín: WEAK SL/TP: 0.004 / 0.006 err: none kill: off"
+        - generic [ref=e2603]:
+          - generic [ref=e2604]:
+            - generic [ref=e2605]: Modo
+            - text: paper / PaperBroker
+          - generic [ref=e2606]:
+            - generic [ref=e2607]: Mark
+            - text: 62,849.10
+          - generic [ref=e2608]:
+            - generic [ref=e2609]: Fills
+            - text: "0"
+          - generic [ref=e2610]:
+            - generic [ref=e2611]: Risk blocks
+            - text: "17"
+          - generic [ref=e2612]:
+            - generic [ref=e2613]: Força mín.
+            - text: WEAK
+          - generic [ref=e2614]:
+            - generic [ref=e2615]: Estratégia
+            - text: ema_cross_3_5
+        - generic [ref=e2616]: Último sinal
+        - generic [ref=e2617]: HOLD · WEAK price 62849.10000000 Downtrend — sem novo cruzamento (aguardando setup)
+        - generic [ref=e2618]: Última compra / venda
+        - generic [ref=e2619]: Nenhuma compra/venda nesta sessão
+      - generic [ref=e2620]:
+        - generic [ref=e2621]: Config do agente (edge)
+        - generic [ref=e2622]:
+          - generic [ref=e2623]:
+            - text: EMA fast
+            - spinbutton "EMA fast" [ref=e2624]: "3"
+          - generic [ref=e2625]:
+            - text: EMA slow
+            - spinbutton "EMA slow" [ref=e2626]: "5"
+          - generic [ref=e2627]:
+            - text: Tendência EMA
+            - spinbutton "Tendência EMA" [ref=e2628]: "20"
+          - generic [ref=e2629]:
+            - text: Poll (s)
+            - spinbutton "Poll (s)" [ref=e2630]: "2"
+          - generic [ref=e2631]:
+            - text: Posição máx %
+            - textbox "Posição máx %" [ref=e2632]: "0.50"
+          - generic [ref=e2633]:
+            - text: Stop loss %
+            - textbox "Stop loss %" [ref=e2634]: "0.004"
+          - generic [ref=e2635]:
+            - text: Take profit %
+            - textbox "Take profit %" [ref=e2636]: "0.006"
+          - generic [ref=e2637]:
+            - text: Força mín.
+            - combobox "Força mín." [ref=e2638]:
+              - option "MODERATE"
+              - option "STRONG"
+              - option "WEAK (mais trades)" [selected]
+          - generic [ref=e2639]:
+            - checkbox "Confirmações (tendência/RSI/volume)" [ref=e2640]
+            - text: Confirmações (tendência/RSI/volume)
+        - generic [ref=e2641]:
+          - button "Salvar config" [ref=e2642] [cursor=pointer]
+          - button "Sinal agora" [ref=e2643] [cursor=pointer]
+          - button "Backtest" [ref=e2644] [cursor=pointer]
+        - generic [ref=e2645]: Nenhum bot garante lucro. Isto opera paper/testnet (fundos fake). Mercado real tem taxas, slippage e regimes que quebram backtests.
+      - generic [ref=e2646]:
+        - generic [ref=e2647]: Feed ao vivo
+        - list [ref=e2648]:
+          - listitem [ref=e2649]: 13:26:10thinkingDowntrend — sem novo cruzamento (aguardando setup)
+          - listitem [ref=e2650]: 13:26:10holdDowntrend — sem novo cruzamento (aguardando setup)
+          - listitem [ref=e2651]: 13:26:10signalDowntrend — sem novo cruzamento (aguardando setup)
+          - listitem [ref=e2652]: "13:26:09universe_fallbackFallback: usando BTCUSDT (universo sem par elegível)"
+          - listitem [ref=e2653]: 13:26:09thinkingFallback para BTCUSDT — sem par elegível no universo
+          - listitem [ref=e2654]: 13:26:06thinkingDowntrend — sem novo cruzamento (aguardando setup)
+          - listitem [ref=e2655]: 13:26:06holdDowntrend — sem novo cruzamento (aguardando setup)
+          - listitem [ref=e2656]: 13:26:06signalDowntrend — sem novo cruzamento (aguardando setup)
+          - listitem [ref=e2657]: "13:26:06universe_fallbackFallback: usando BTCUSDT (universo sem par elegível)"
+          - listitem [ref=e2658]: 13:26:06thinkingFallback para BTCUSDT — sem par elegível no universo
+          - listitem [ref=e2659]: 13:26:03thinkingDowntrend — sem novo cruzamento (aguardando setup)
+          - listitem [ref=e2660]: 13:26:03holdDowntrend — sem novo cruzamento (aguardando setup)
+          - listitem [ref=e2661]: 13:26:03signalDowntrend — sem novo cruzamento (aguardando setup)
+          - listitem [ref=e2662]: "13:26:02universe_fallbackFallback: usando BTCUSDT (universo sem par elegível)"
+          - listitem [ref=e2663]: 13:26:02thinkingFallback para BTCUSDT — sem par elegível no universo
+          - listitem [ref=e2664]: 13:25:59thinkingNo open position to sell for BTCUSDT
+          - listitem [ref=e2665]: 13:25:59riskNo open position to sell for BTCUSDT
+          - listitem [ref=e2666]: 13:25:59signalEMA3 cruzou abaixo EMA5
+          - listitem [ref=e2667]: "13:25:59universe_fallbackFallback: usando BTCUSDT (universo sem par elegível)"
+          - listitem [ref=e2668]: 13:25:59thinkingFallback para BTCUSDT — sem par elegível no universo
+          - listitem [ref=e2669]: 13:25:56thinkingNo open position to sell for BTCUSDT
+          - listitem [ref=e2670]: 13:25:56riskNo open position to sell for BTCUSDT
+          - listitem [ref=e2671]: 13:25:56signalEMA3 cruzou abaixo EMA5
+          - listitem [ref=e2672]: "13:25:55universe_fallbackFallback: usando BTCUSDT (universo sem par elegível)"
+          - listitem [ref=e2673]: 13:25:55thinkingFallback para BTCUSDT — sem par elegível no universo
+          - listitem [ref=e2674]: 13:25:52thinkingNo open position to sell for BTCUSDT
+          - listitem [ref=e2675]: 13:25:52riskNo open position to sell for BTCUSDT
+          - listitem [ref=e2676]: 13:25:52signalEMA3 cruzou abaixo EMA5
+          - listitem [ref=e2677]: "13:25:51universe_fallbackFallback: usando BTCUSDT (universo sem par elegível)"
+          - listitem [ref=e2678]: 13:25:51thinkingFallback para BTCUSDT — sem par elegível no universo
+          - listitem [ref=e2679]: 13:25:48thinkingNo open position to sell for BTCUSDT
+          - listitem [ref=e2680]: 13:25:48riskNo open position to sell for BTCUSDT
+          - listitem [ref=e2681]: 13:25:48signalEMA3 cruzou abaixo EMA5
+          - listitem [ref=e2682]: "13:25:47universe_fallbackFallback: usando BTCUSDT (universo sem par elegível)"
+          - listitem [ref=e2683]: 13:25:47thinkingFallback para BTCUSDT — sem par elegível no universo
+          - listitem [ref=e2684]: 13:25:44thinkingNo open position to sell for BTCUSDT
+          - listitem [ref=e2685]: 13:25:44riskNo open position to sell for BTCUSDT
+          - listitem [ref=e2686]: 13:25:44signalEMA3 cruzou abaixo EMA5
+          - listitem [ref=e2687]: "13:25:44universe_fallbackFallback: usando BTCUSDT (universo sem par elegível)"
+          - listitem [ref=e2688]: 13:25:44thinkingFallback para BTCUSDT — sem par elegível no universo
+          - listitem [ref=e2689]: 13:25:41thinkingNo open position to sell for BTCUSDT
+          - listitem [ref=e2690]: 13:25:41riskNo open position to sell for BTCUSDT
+          - listitem [ref=e2691]: 13:25:41signalEMA3 cruzou abaixo EMA5
+          - listitem [ref=e2692]: "13:25:40universe_fallbackFallback: usando BTCUSDT (universo sem par elegível)"
+          - listitem [ref=e2693]: 13:25:40thinkingFallback para BTCUSDT — sem par elegível no universo
+          - listitem [ref=e2694]: 13:25:37thinkingNo open position to sell for BTCUSDT
+          - listitem [ref=e2695]: 13:25:37riskNo open position to sell for BTCUSDT
+          - listitem [ref=e2696]: 13:25:37signalEMA3 cruzou abaixo EMA5
+          - listitem [ref=e2697]: "13:25:37universe_fallbackFallback: usando BTCUSDT (universo sem par elegível)"
+          - listitem [ref=e2698]: 13:25:37thinkingFallback para BTCUSDT — sem par elegível no universo
+    - generic [ref=e2699]:
+      - generic [ref=e2700]:
+        - generic [ref=e2701]: Posições abertas
+        - table [ref=e2703]:
+          - rowgroup [ref=e2704]:
+            - row [ref=e2705]:
+              - columnheader "Symbol" [ref=e2706]
+              - columnheader "Qty" [ref=e2707]
+              - columnheader "Entry" [ref=e2708]
+              - columnheader "Mark" [ref=e2709]
+              - columnheader "PnL" [ref=e2710]
+          - rowgroup [ref=e2711]:
+            - row [ref=e2712]:
+              - cell "Nenhuma" [ref=e2713]
+      - generic [ref=e2714]:
+        - generic [ref=e2715]: Ordens recentes
+        - table [ref=e2717]:
+          - rowgroup [ref=e2718]:
+            - row [ref=e2719]:
+              - columnheader "Id" [ref=e2720]
+              - columnheader "Side" [ref=e2721]
+              - columnheader "Status" [ref=e2722]
+              - columnheader "Qty" [ref=e2723]
+              - columnheader "Price" [ref=e2724]
+          - rowgroup [ref=e2725]:
+            - row [ref=e2726]:
+              - cell "Nenhuma" [ref=e2727]
+    - generic [ref=e2728]:
+      - generic [ref=e2729]:
+        - generic [ref=e2730]: Histórico de trades (fechados)
+        - table [ref=e2732]:
+          - rowgroup [ref=e2733]:
+            - row [ref=e2734]:
+              - columnheader "Par" [ref=e2735]
+              - columnheader "Entry" [ref=e2736]
+              - columnheader "Exit" [ref=e2737]
+              - columnheader "PnL" [ref=e2738]
+              - columnheader "%" [ref=e2739]
+              - columnheader "Duração" [ref=e2740]
+          - rowgroup [ref=e2741]:
+            - row [ref=e2742]:
+              - cell "Nenhum trade fechado" [ref=e2743]
+        - generic [ref=e2744]: Total 0 trades · PnL 0.00 · WR —% (0W/0L)
+      - generic [ref=e2745]:
+        - generic [ref=e2746]: Equity (saldo ao longo do tempo)
+        - table [ref=e2749]:
+          - row [ref=e2750]:
+            - cell
+            - cell [ref=e2751]:
+              - link "Charting by TradingView" [ref=e2755] [cursor=pointer]:
+                - /url: https://www.tradingview.com/?utm_medium=lwc-link&utm_campaign=lwc-chart&utm_source=127.0.0.1/
+            - cell [ref=e2760]
+          - row [ref=e2764]:
+            - cell
+            - cell [ref=e2765]
+            - cell [ref=e2769]
+        - generic [ref=e2772]: 1,000.00 → 1,000.00 (+0.0000 USDT)
+    - generic [ref=e2773]:
+      - generic [ref=e2774]: Saída / debug
+      - generic [ref=e2775]: Pronto. Use “Usar par do gráfico” → Start. Lucro real não é garantido.

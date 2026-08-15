@@ -1,4 +1,4 @@
-# Educational paper-trading platform — no real trading paths.
+# binance-trader — Spot trading platform (paper, testnet, live modes).
 FROM python:3.12-slim AS base
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

@@ -1,12 +1,13 @@
 """Risk manager — evaluates signals **before** any broker interaction.
 
 Evaluation order is fixed and mandatory (see :meth:`RiskManager.evaluate`).
+Applied to all execution modes (paper, testnet, live).
 All sizing uses :class:`~decimal.Decimal` with conservative ``ROUND_DOWN``.
 """
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import ROUND_DOWN, Decimal
 
 from app.config.settings import Settings, get_settings
@@ -23,10 +24,12 @@ _PRICE_QUANT = Decimal("0.00000001")
 
 
 class RiskManager:
-    """Pre-trade risk gate for the educational paper-trading platform.
+    """Pre-trade risk gate for all execution modes.
 
     This class must be consulted **before** any call to a broker. It never
     places orders and never contacts the exchange trading API.
+
+    Applied identically to paper, testnet, and live trading.
     """
 
     def __init__(
@@ -76,9 +79,9 @@ class RiskManager:
         RiskDecision
             Always includes ``quantity=Decimal("0")`` when not approved.
         """
-        now = now or datetime.now(timezone.utc)
+        now = now or datetime.now(UTC)
         if now.tzinfo is None:
-            now = now.replace(tzinfo=timezone.utc)
+            now = now.replace(tzinfo=UTC)
 
         # 1. Kill switch (maximum priority)
         if self.kill_switch.is_active:
@@ -170,15 +173,14 @@ class RiskManager:
         symbol = signal.symbol.upper()
 
         # 6. Max open positions (applies to new BUY exposure)
-        if signal.action == SignalAction.BUY:
-            if len(open_only) >= self.settings.max_open_positions:
-                return RiskDecision.reject(
-                    reason=(
-                        f"Max open positions reached "
-                        f"({len(open_only)}/{self.settings.max_open_positions})"
-                    ),
-                    rule_violated="max_open_positions",
-                )
+        if signal.action == SignalAction.BUY and len(open_only) >= self.settings.max_open_positions:
+            return RiskDecision.reject(
+                reason=(
+                    f"Max open positions reached "
+                    f"({len(open_only)}/{self.settings.max_open_positions})"
+                ),
+                rule_violated="max_open_positions",
+            )
 
         # 7. Daily loss limit
         max_daily_loss = (equity * self.settings.max_daily_loss_percent).quantize(_PRICE_QUANT)
@@ -199,12 +201,11 @@ class RiskManager:
             )
 
         # 9. No martingale / average down (no second BUY on same symbol)
-        if signal.action == SignalAction.BUY:
-            if any(p.symbol == symbol for p in open_only):
-                return RiskDecision.reject(
-                    reason=(f"Martingale / average-down forbidden: already open on {symbol}"),
-                    rule_violated="no_martingale",
-                )
+        if signal.action == SignalAction.BUY and any(p.symbol == symbol for p in open_only):
+            return RiskDecision.reject(
+                reason=(f"Martingale / average-down forbidden: already open on {symbol}"),
+                rule_violated="no_martingale",
+            )
 
         # 10. Quantity sizing (Decimal, ROUND_DOWN) + SL/TP (+ optional ATR scale)
         if signal.action == SignalAction.BUY:
@@ -334,7 +335,7 @@ class RiskManager:
         if candle is None:
             from app.domain.candles import Timeframe
 
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
             candle = Candle(
                 symbol=symbol,
                 interval=Timeframe.H1,

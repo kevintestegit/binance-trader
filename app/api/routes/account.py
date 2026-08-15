@@ -3,16 +3,15 @@
 from __future__ import annotations
 
 from decimal import Decimal
-from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
 from app.api.dependencies import SettingsDep
-from app.config.settings import LIVE_ACK_REQUIRED, get_settings
-from app.execution.factory import get_active_broker, reset_all_brokers
+from app.config.settings import LIVE_ACK_REQUIRED
 from app.exchange.binance_signed import BinanceTestnetSignedClient
+from app.execution.factory import get_active_broker, reset_all_brokers
 
 router = APIRouter()
 
@@ -48,27 +47,9 @@ class ConnectAccountResponse(BaseModel):
 
 def _write_env_keys(updates: dict[str, str]) -> None:
     """Best-effort merge of keys into project .env (never logs secrets)."""
-    env_path = Path(__file__).resolve().parents[3] / ".env"
-    lines: list[str] = []
-    if env_path.exists():
-        lines = env_path.read_text(encoding="utf-8").splitlines()
-    keys_done = set()
-    out: list[str] = []
-    for line in lines:
-        stripped = line.strip()
-        if not stripped or stripped.startswith("#") or "=" not in stripped:
-            out.append(line)
-            continue
-        k = stripped.split("=", 1)[0].strip()
-        if k in updates:
-            out.append(f"{k}={updates[k]}")
-            keys_done.add(k)
-        else:
-            out.append(line)
-    for k, v in updates.items():
-        if k not in keys_done:
-            out.append(f"{k}={v}")
-    env_path.write_text("\n".join(out) + "\n", encoding="utf-8")
+    from app.config.settings import write_env_keys
+
+    write_env_keys(updates)
 
 
 @router.post("/connect")
@@ -108,7 +89,7 @@ async def connect_account(
                 "ok": False,
                 "mode": "live",
                 "real_money": True,
-                "message": f'Type exactly {LIVE_ACK_REQUIRED} in live_trading_ack',
+                "message": f"Type exactly {LIVE_ACK_REQUIRED} in live_trading_ack",
                 "can_trade": False,
             }
 
@@ -139,19 +120,19 @@ async def connect_account(
                     "message": "Informe API key/secret da Testnet",
                     "can_trade": False,
                 }
-            client = BinanceTestnetSignedClient(
+            tnet_client = BinanceTestnetSignedClient(
                 api_key=key,
                 api_secret=secret,
                 base_url=settings.binance_testnet_base_url,
                 timeout=settings.binance_timeout_seconds,
             )
             try:
-                await client.sync_time()
+                await tnet_client.sync_time()
                 quote_free = str(
-                    await client.get_free_balance(body.quote_asset.upper() or "USDT")
+                    await tnet_client.get_free_balance(body.quote_asset.upper() or "USDT")
                 )
             finally:
-                await client.close()
+                await tnet_client.close()
             settings.execution_mode = "testnet"
             settings.binance_api_key = key
             settings.binance_api_secret = secret
@@ -162,7 +143,11 @@ async def connect_account(
             can_trade = settings.trading_enabled
             message = f"Testnet connected · {body.quote_asset} free={quote_free} (fake funds)"
         else:  # live
-            key = body.api_key.strip() or getattr(settings, "binance_live_api_key", "") or settings.binance_api_key
+            key = (
+                body.api_key.strip()
+                or getattr(settings, "binance_live_api_key", "")
+                or settings.binance_api_key
+            )
             secret = (
                 body.api_secret.strip()
                 or getattr(settings, "binance_live_api_secret", "")
@@ -178,7 +163,7 @@ async def connect_account(
                 }
             from app.exchange.binance_live_signed import BinanceLiveSignedClient
 
-            client = BinanceLiveSignedClient(
+            live_client = BinanceLiveSignedClient(
                 api_key=key,
                 api_secret=secret,
                 base_url=getattr(settings, "binance_live_base_url", "https://api.binance.com"),
@@ -188,13 +173,13 @@ async def connect_account(
                 trading_enabled=body.trading_enabled,
             )
             try:
-                await client.sync_time()
+                await live_client.sync_time()
                 # Read-only check first
                 quote_free = str(
-                    await client.get_free_balance(body.quote_asset.upper() or "USDT")
+                    await live_client.get_free_balance(body.quote_asset.upper() or "USDT")
                 )
             finally:
-                await client.close()
+                await live_client.close()
 
             # Mutate settings carefully so validator logic holds
             settings.live_trading_ack = LIVE_ACK_REQUIRED
@@ -252,9 +237,7 @@ async def connect_account(
             "quote_free": quote_free,
             "can_trade": can_trade,
             "warning": (
-                "LIVE MODE USES REAL MONEY. Losses are permanent."
-                if mode == "live"
-                else None
+                "LIVE MODE USES REAL MONEY. Losses are permanent." if mode == "live" else None
             ),
         }
     except Exception as exc:
@@ -277,13 +260,9 @@ async def connection_status(settings: SettingsDep) -> dict[str, object]:
         "live_orders_armed": getattr(settings, "live_orders_armed", False),
         "has_testnet_keys": bool(settings.binance_api_key and settings.binance_api_secret),
         "has_live_keys": bool(
-            getattr(settings, "binance_live_api_key", "")
-            or settings.binance_api_key
+            getattr(settings, "binance_live_api_key", "") or settings.binance_api_key
         )
-        and bool(
-            getattr(settings, "binance_live_api_secret", "")
-            or settings.binance_api_secret
-        ),
+        and bool(getattr(settings, "binance_live_api_secret", "") or settings.binance_api_secret),
         "real_money": settings.execution_mode == "live",
         "bot_realtime": getattr(settings, "bot_realtime", True),
         "bot_poll_seconds": settings.bot_poll_seconds,
@@ -333,11 +312,7 @@ async def _format_exchange_balances(
             )
             seen.add(asset)
     others = sorted(
-        (
-            (a, _dec(v["free"]))
-            for a, v in clean.items()
-            if a not in seen and _dec(v["free"]) > 0
-        ),
+        ((a, _dec(v["free"])) for a, v in clean.items() if a not in seen and _dec(v["free"]) > 0),
         key=lambda x: x[1],
         reverse=True,
     )
@@ -424,9 +399,7 @@ async def account_balances(settings: SettingsDep) -> dict[str, object]:
         from app.exchange.binance_live_signed import BinanceLiveSignedClient
 
         key = getattr(settings, "binance_live_api_key", "") or settings.binance_api_key
-        secret = (
-            getattr(settings, "binance_live_api_secret", "") or settings.binance_api_secret
-        )
+        secret = getattr(settings, "binance_live_api_secret", "") or settings.binance_api_secret
         if not key or not secret:
             return {
                 "ok": False,
@@ -436,7 +409,7 @@ async def account_balances(settings: SettingsDep) -> dict[str, object]:
                 "hint": "Conecte a conta real no painel",
                 "balances": {},
             }
-        client = BinanceLiveSignedClient(
+        live_client = BinanceLiveSignedClient(
             api_key=key,
             api_secret=secret,
             base_url=getattr(settings, "binance_live_base_url", "https://api.binance.com"),
@@ -446,15 +419,15 @@ async def account_balances(settings: SettingsDep) -> dict[str, object]:
             trading_enabled=settings.trading_enabled,
         )
         try:
-            await client.sync_time()
-            acct = await client.get_account()
+            await live_client.sync_time()
+            acct = await live_client.get_account()
             return await _format_exchange_balances(
                 settings,
                 mode="live",
                 real_money=True,
                 venue="api.binance.com",
                 acct=acct,
-                client=client,
+                client=live_client,
             )
         except Exception as exc:
             return {
@@ -465,7 +438,7 @@ async def account_balances(settings: SettingsDep) -> dict[str, object]:
                 "balances": {},
             }
         finally:
-            await client.close()
+            await live_client.close()
 
     if mode == "testnet":
         if not settings.binance_api_key or not settings.binance_api_secret:
@@ -477,22 +450,22 @@ async def account_balances(settings: SettingsDep) -> dict[str, object]:
                 "hint": "Create keys at https://testnet.binance.vision",
                 "balances": {},
             }
-        client = BinanceTestnetSignedClient(
+        tnet_client = BinanceTestnetSignedClient(
             api_key=settings.binance_api_key,
             api_secret=settings.binance_api_secret,
             base_url=settings.binance_testnet_base_url,
             timeout=settings.binance_timeout_seconds,
         )
         try:
-            await client.sync_time()
-            acct = await client.get_account()
+            await tnet_client.sync_time()
+            acct = await tnet_client.get_account()
             return await _format_exchange_balances(
                 settings,
                 mode="testnet",
                 real_money=False,
                 venue="testnet.binance.vision",
                 acct=acct,
-                client=client,
+                client=tnet_client,
             )
         except Exception as exc:
             return {
@@ -504,7 +477,7 @@ async def account_balances(settings: SettingsDep) -> dict[str, object]:
                 "balances": {},
             }
         finally:
-            await client.close()
+            await tnet_client.close()
 
     # Paper mode
     broker = get_active_broker(settings)
@@ -514,7 +487,7 @@ async def account_balances(settings: SettingsDep) -> dict[str, object]:
         equity = bal
         if hasattr(broker, "get_equity"):
             try:
-                equity = await broker.get_equity({})  # type: ignore[misc]
+                equity = await broker.get_equity({})
             except Exception:
                 equity = bal
         return {

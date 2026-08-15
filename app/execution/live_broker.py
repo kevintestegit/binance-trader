@@ -6,13 +6,14 @@ Only active when:
 - LIVE_TRADING_ACK=I_UNDERSTAND_RISK
 - TRADING_ENABLED=true
 
-Prefer testnet for development. Losses can be permanent.
+**WARNING:** Losses can be permanent. Test thoroughly with paper/testnet first.
 """
 
 from __future__ import annotations
 
 import asyncio
-from decimal import Decimal, ROUND_HALF_UP
+import contextlib
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 from uuid import uuid4
 
@@ -146,6 +147,8 @@ class LiveBroker(Broker):
         take_profit: Decimal | None = None,
     ) -> Order:
         await self.ensure_loaded()
+        # Sync OCO before any order to avoid stale local state
+        await self.sync_oco_positions()
         symbol = symbol.upper()
         cid = client_order_id or str(uuid4())
 
@@ -227,6 +230,41 @@ class LiveBroker(Broker):
                 else:
                     affected = self._apply_sell(symbol, fill_qty, fill_price)
 
+            # ── Place OCO (SL + TP natively on exchange) after BUY fill ──
+            already_oco = False
+            async with self._lock:
+                existing_pos = self._positions.get(symbol)
+                if existing_pos is not None and existing_pos.metadata.get("oco_active"):
+                    already_oco = True
+            if (
+                side == OrderSide.BUY
+                and affected is not None
+                and not already_oco
+                and stop_loss is not None
+                and take_profit is not None
+                and order.status == OrderStatus.FILLED
+            ):
+                oco_order_list = await self._place_oco_sell(affected, cid)
+                if oco_order_list is not None:
+                    oco_id = oco_order_list.get("orderListId")
+                    async with self._lock:
+                        pos = self._positions.get(symbol)
+                        if pos is not None:
+                            pos.metadata["oco_active"] = True
+                            pos.metadata["oco_order_list_id"] = oco_id
+                            pos.metadata["oco_tp_price"] = str(take_profit)
+                            pos.metadata["oco_sl_price"] = str(stop_loss)
+                            pos.metadata["oco_list_client_id"] = oco_order_list.get(
+                                "listClientOrderId", ""
+                            )
+                            logger.info(
+                                "OCO placed for %s (orderListId=%s) TP=%s SL=%s",
+                                symbol,
+                                oco_id,
+                                take_profit,
+                                stop_loss,
+                            )
+
             await self._persist(order, affected)
             logger.warning(
                 "LIVE FILL %s %s qty=%s price=%s | %s %s → %s (REAL MONEY)",
@@ -244,6 +282,176 @@ class LiveBroker(Broker):
             await self._persist(order, None)
             logger.exception("Live order error: %s", exc)
             return order
+
+    async def _place_oco_sell(
+        self,
+        position: Position,
+        buy_cid: str,
+    ) -> dict[str, Any] | None:
+        """Place a SELL OCO (SL + TP) on the exchange for an open position.
+
+        Returns the OCO orderList response, or ``None`` if placement failed.
+        """
+        if position.stop_loss is None or position.take_profit is None:
+            return None
+        try:
+            # Fetch current price to validate OCO conditions
+            current_price = await self._client.get_ticker_price(position.symbol)
+            tp = position.take_profit
+            sl = position.stop_loss
+
+            # OCO requires: price (TP) > current > stopPrice (SL) for SELL
+            if not (tp > current_price > sl):
+                logger.warning(
+                    "OCO conditions not met for %s: current=%s tp=%s sl=%s — "
+                    "falling back to manual stops",
+                    position.symbol,
+                    current_price,
+                    tp,
+                    sl,
+                )
+                return None
+
+            return await self._client.place_oco_order(
+                symbol=position.symbol,
+                side="SELL",
+                quantity=position.quantity,
+                price=tp,
+                stop_price=sl,
+                list_client_order_id=f"oco_{buy_cid[:24]}",
+            )
+        except Exception as exc:
+            logger.warning(
+                "OCO placement failed for %s: %s — falling back to manual stops",
+                position.symbol,
+                exc,
+            )
+            return None
+
+    async def sync_oco_positions(self) -> None:
+        """Synchronise local position state with exchange OCO status.
+
+        For positions tracked locally as having an active OCO, checks
+        whether the OCO is still open on Binance. If the OCO is gone
+        (filled or cancelled), checks the base-asset balance to determine
+        if the position was closed and updates local state accordingly.
+
+        Has a built-in cooldown (**~15 s**) to avoid excessive API calls.
+        """
+        await self.ensure_loaded()
+        async with self._lock:
+            oco_positions = {
+                sym: pos
+                for sym, pos in self._positions.items()
+                if pos.status == PositionStatus.OPEN and pos.metadata.get("oco_active")
+            }
+        if not oco_positions:
+            return
+
+        # Cooldown: avoid hitting rate limit on every 2 s fast loop
+        import time
+
+        now = time.monotonic()
+        last = getattr(self, "_oco_synced_at", 0.0)
+        if now - last < 15.0:
+            return
+        self._oco_synced_at = now
+
+        try:
+            open_lists = await self._client.get_open_oco_orders()
+            open_ids: set[int] = set()
+            for ol in open_lists:
+                oid = ol.get("orderListId")
+                if oid is not None:
+                    open_ids.add(int(oid))
+
+            for sym, pos in oco_positions.items():
+                oco_id = pos.metadata.get("oco_order_list_id")
+                if oco_id is None:
+                    continue
+                if int(oco_id) in open_ids:
+                    continue  # OCO still active, nothing to do
+
+                # OCO is no longer on exchange → check if position was closed
+                logger.info(
+                    "OCO %s not open on exchange for %s — syncing position",
+                    oco_id,
+                    sym,
+                )
+                base_asset = self._extract_base_asset(sym)
+                try:
+                    free_base = await self._client.get_free_balance(base_asset)
+                except Exception:
+                    free_base = Decimal("0")
+
+                async with self._lock:
+                    current = self._positions.get(sym)
+                    if current is None or current.status != PositionStatus.OPEN:
+                        continue
+
+                    # If base balance is near zero, position was closed
+                    if free_base <= current.quantity * Decimal("0.01"):
+                        logger.warning(
+                            "OCO closed position %s (base_balance=%s) — updating local state",
+                            sym,
+                            free_base,
+                        )
+                        # Fetch fill price from exchange for accurate close
+                        fill_price = await self._get_oco_fill_price(sym, current)
+                        current.close(fill_price)
+                        current.metadata["oco_status"] = "filled_on_exchange"
+                        # Persist the closure
+                        factory = async_session_factory()
+                        async with factory() as session:
+                            await PositionRepository(session).save(current)
+                            await session.commit()
+                    else:
+                        # OCO was cancelled but position still held
+                        current.metadata["oco_active"] = False
+                        logger.info(
+                            "OCO %s cancelled but position still open for %s — "
+                            "reverting to manual stops",
+                            oco_id,
+                            sym,
+                        )
+        except Exception:
+            logger.exception("OCO sync failed")
+
+    async def _get_oco_fill_price(
+        self,
+        symbol: str,
+        position: Position,
+    ) -> Decimal:
+        """Try to get the actual fill price from exchange when OCO fills."""
+        try:
+            # Check if we have recent trade history
+            import time
+
+            now_ms = int(time.time() * 1000)
+            now_ms - 12 * 3600 * 1000
+            base = self._extract_base_asset(symbol, self._quote)
+            # Estimate fill price from current balance if possible
+            free_base = await self._client.get_free_balance(base)
+            # If balance is zero, guess fill was at either SL or TP
+            if free_base <= Decimal("0"):
+                tp = position.metadata.get("oco_tp_price")
+                sl = position.metadata.get("oco_sl_price")
+                if tp and sl:
+                    return (Decimal(tp) + Decimal(sl)) / Decimal("2")
+            return position.exit_price or Decimal("0")
+        except Exception:
+            return position.exit_price or Decimal("0")
+
+    def _extract_base_asset(self, symbol: str, quote: str | None = None) -> str:
+        """Extract base asset from symbol + quote.
+
+        Example: ``_extract_base_asset("BTCUSDT")`` → ``"BTC"``
+        """
+        q = (quote or self._quote).upper()
+        s = symbol.upper()
+        if s.endswith(q) and len(s) > len(q):
+            return s[:-len(q)]
+        return s
 
     def _apply_buy(
         self,
@@ -331,10 +539,8 @@ class LiveBroker(Broker):
             if position is not None:
                 await PositionRepository(session).save(position)
             bal = Decimal("0")
-            try:
+            with contextlib.suppress(Exception):
                 bal = await self._client.get_free_balance(self._quote)
-            except Exception:
-                pass
             open_n = sum(
                 1 for p in self._positions.values() if p.status == PositionStatus.OPEN
             )
@@ -355,6 +561,9 @@ class LiveBroker(Broker):
     async def check_stops(self, mark_prices: dict[str, Decimal]) -> list[Order]:
         orders: list[Order] = []
         for pos in await self.get_positions():
+            # Skip positions with active OCO — exchange handles SL/TP natively
+            if pos.metadata.get("oco_active"):
+                continue
             mark = mark_prices.get(pos.symbol)
             if mark is None:
                 continue

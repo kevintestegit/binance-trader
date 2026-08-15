@@ -1,4 +1,4 @@
-"""Paper bot control — start / stop / emergency kill switch."""
+"""Bot control — start / stop / emergency kill switch across all execution modes."""
 
 from __future__ import annotations
 
@@ -22,11 +22,11 @@ class EmergencyStopRequest(BaseModel):
 
 
 class BotConfigRequest(BaseModel):
-    """Runtime agent config (paper/testnet only — never real money)."""
+    """Runtime agent config — applies to all execution modes."""
 
     symbol: str | None = None
     interval: str | None = None
-    poll_seconds: int | None = Field(default=None, ge=5, le=300)
+    poll_seconds: int | None = Field(default=None, ge=1, le=300)
     ema_fast: int | None = Field(default=None, ge=2, le=100)
     ema_slow: int | None = Field(default=None, ge=3, le=300)
     trend_period: int | None = Field(default=None, ge=10, le=500)
@@ -54,9 +54,7 @@ async def _persist_bot_state(
     last_error: str | None = None,
     iterations: int = 0,
 ) -> None:
-    result = await session.execute(
-        select(BotStateModel).where(BotStateModel.key == "main")
-    )
+    result = await session.execute(select(BotStateModel).where(BotStateModel.key == "main"))
     row = result.scalar_one_or_none()
     if row is None:
         row = BotStateModel(key="main")
@@ -71,7 +69,9 @@ async def _persist_bot_state(
     row.iterations = iterations
 
 
-def _apply_bot_config(settings: SettingsDep, body: BotConfigRequest | BotStartRequest) -> dict[str, Any]:
+def _apply_bot_config(
+    settings: SettingsDep, body: BotConfigRequest | BotStartRequest
+) -> dict[str, Any]:
     """Mutate runtime settings used by the agent loop."""
     applied: dict[str, Any] = {}
     if getattr(body, "symbol", None):
@@ -153,11 +153,42 @@ async def bot_set_config(
         applied = _apply_bot_config(settings, body)
     except ValueError as exc:
         return {"ok": False, "error": str(exc)}
+    from app.config.settings import write_env_keys
+
+    env_key = {
+        "symbol": "BOT_SYMBOL",
+        "interval": "BOT_INTERVAL",
+        "poll_seconds": "BOT_POLL_SECONDS",
+        "ema_fast": "BOT_EMA_FAST",
+        "ema_slow": "BOT_EMA_SLOW",
+        "trend_period": "BOT_TREND_PERIOD",
+        "use_confirmations": "BOT_USE_CONFIRMATIONS",
+        "min_signal_strength": "BOT_MIN_SIGNAL_STRENGTH",
+        "max_position_percent": "MAX_POSITION_PERCENT",
+        "stop_loss_percent": "STOP_LOSS_PERCENT",
+        "take_profit_percent": "TAKE_PROFIT_PERCENT",
+    }
+    updates: dict[str, str] = {}
+    for key, env in env_key.items():
+        if key not in applied:
+            continue
+        val = str(applied[key])
+        if key == "use_confirmations":
+            val = val.lower()
+        elif key == "symbol":
+            val = val.upper()
+        updates[env] = val
+    if updates:
+        try:
+            write_env_keys(updates)
+        except Exception as exc:
+            return {"ok": False, "error": f"Config applied but .env write failed: {exc}"}
     return {
         "ok": True,
         "applied": applied,
         "config": await bot_get_config(settings),
         "real_money": False,
+        "persisted": True,
     }
 
 
@@ -169,7 +200,7 @@ async def bot_status(
 ) -> dict[str, object]:
     loop = get_trading_loop()
     st = loop.status()
-    return {
+    out: dict[str, object] = {
         **st,
         "trading_enabled": settings.trading_enabled,
         "execution_mode": settings.execution_mode,
@@ -185,6 +216,22 @@ async def bot_status(
         "emergency_stop": kill.is_active,
         "real_money": False,
     }
+    # Fallback to last persisted run when the loop is idle this session
+    if not st.get("running"):
+        result = await session.execute(select(BotStateModel).where(BotStateModel.key == "main"))
+        row = result.scalar_one_or_none()
+        if row is not None and row.updated_at is not None:
+            out["persisted"] = {
+                "running": row.running,
+                "mode": row.mode,
+                "symbol": row.symbol,
+                "interval": row.interval,
+                "emergency_stop": row.emergency_stop,
+                "last_error": row.last_error,
+                "iterations": row.iterations,
+                "updated_at": row.updated_at.isoformat(),
+            }
+    return out
 
 
 @router.post("/start-paper")
@@ -193,7 +240,7 @@ async def bot_start_paper(
     settings: SettingsDep,
     body: BotStartRequest | None = None,
 ) -> dict[str, object]:
-    """Start the agent loop (paper local or Binance Spot Testnet — never mainnet real money)."""
+    """Start the agent loop (paper, testnet, or live based on EXECUTION_MODE)."""
     if body is not None:
         try:
             _apply_bot_config(settings, body)

@@ -1,0 +1,407 @@
+- generic [ref=e2]:
+  - complementary [ref=e3]:
+    - generic [ref=e6]:
+      - generic [ref=e7]: binance-trader
+      - generic [ref=e8]:
+        - text: paper
+        - generic [ref=e9]: RT
+    - generic [ref=e10]:
+      - strong [ref=e11]: Paper local
+      - text: Sem dinheiro real neste modo. Nenhum bot garante lucro.
+    - generic [ref=e12]:
+      - generic [ref=e13]: Conectar conta
+      - combobox "Modo de execução" [ref=e14]:
+        - option "Testnet (fake)"
+        - option "Paper local" [selected]
+        - option "LIVE mainnet (REAL)"
+      - textbox "API Key" [ref=e15]
+      - textbox "API Secret" [ref=e16]
+      - generic [ref=e17]:
+        - checkbox "Trading enabled" [checked] [ref=e18]
+        - text: Trading enabled
+      - generic [ref=e19]:
+        - checkbox "Salvar no .env" [ref=e20]
+        - text: Salvar no .env
+      - button "Conectar / testar" [ref=e21] [cursor=pointer]
+      - generic [ref=e22]: "Modo: paper · ok · realtime · BTCUSDT 1m"
+    - generic [ref=e23]:
+      - generic [ref=e24]: Conexão
+      - generic [ref=e25]: API ok · paper
+      - generic [ref=e28]: Mercado…
+      - generic [ref=e31]: Agente running
+    - generic [ref=e34]:
+      - generic [ref=e35]: Saldo quote (livre)
+      - generic [ref=e36]: 995.60 USDT livre
+      - generic [ref=e37]: Δ — (aguardando próximo ciclo)
+      - generic [ref=e38]: paper · local · Paper local — saldo simulado no SQLite (não é testnet).
+      - generic [ref=e39]:
+        - generic [ref=e40]:
+          - generic [ref=e41]: Livre
+          - text: "995.60"
+        - generic [ref=e42]:
+          - generic [ref=e43]: Bloqueado
+          - text: "0.00"
+        - generic [ref=e44]:
+          - generic [ref=e45]: Equity est.
+          - text: "995.60"
+        - generic [ref=e46]:
+          - generic [ref=e47]: PnL realizado
+          - text: "0.00"
+        - generic [ref=e48]:
+          - generic [ref=e49]: Posições
+          - text: "0"
+        - generic [ref=e50]:
+          - generic [ref=e51]: Win rate
+          - text: —
+      - generic [ref=e52]: Carteira (top)
+      - generic [ref=e54]:
+        - generic [ref=e55]: USDT
+        - generic [ref=e56]: "995.6043"
+    - generic [ref=e57]:
+      - generic [ref=e58]: Agente no par
+      - generic [ref=e59]: BTCUSDT · 1m
+      - generic [ref=e60]: "Universo: no pair with micro_bt>0 and score gate"
+      - button "Usar par do gráfico" [ref=e61] [cursor=pointer]
+      - button "Scan top 20 USDT" [ref=e62] [cursor=pointer]
+      - button "Start agente" [ref=e63] [cursor=pointer]
+      - button "Stop" [ref=e64] [cursor=pointer]
+      - button "Tick (1 ciclo)" [ref=e65] [cursor=pointer]
+      - button "Emergency" [ref=e66] [cursor=pointer]
+      - button "Reset emergency" [ref=e67] [cursor=pointer]
+    - generic [ref=e68]:
+      - generic [ref=e69]: Ranking universo (seletivo micro-BT>0)
+      - generic [ref=e70]:
+        - generic [ref=e71]: · HOMEUSDT61.0 · -4.96%
+        - generic [ref=e72]: · BICOUSDT55.3 · -3.73%
+        - generic [ref=e73]: · SPCXBUSDT53.8 · -3.58%
+        - generic [ref=e74]: · SOXLBUSDT52.2 · -4.62%
+        - generic [ref=e75]: · SNDKBUSDT52.0 · -4.94%
+        - generic [ref=e76]: · ETHUSDT46.4 · -1.56%
+        - generic [ref=e77]: · MUBUSDT46.2 · -4.36%
+        - generic [ref=e78]: · BTCUSDT45.5 · -3.34%
+    - generic [ref=e79]:
+      - generic [ref=e80]: Como buscar edge (educacional)
+      - list [ref=e81]:
+        - listitem [ref=e82]: Opere só com filtros (tendência + RSI + volume)
+        - listitem [ref=e83]: R:R ≥ 1:2 (SL menor que TP)
+        - listitem [ref=e84]: Poucos trades de qualidade > muitos ruídos
+        - listitem [ref=e85]: Backtest antes de ligar o loop
+        - listitem [ref=e86]: Testnet ≠ lucro real (taxas, liquidez, emoção)
+    - generic [ref=e87]: Spot público para gráficos · ordens só paper/testnet
+  - generic [ref=e88]:
+    - generic [ref=e89]:
+      - generic [ref=e90]: PAR ESCOLHIDO PELO BOT
+      - generic [ref=e91]: BTCUSDT (BTC/USDT)
+      - generic [ref=e92]:
+        - generic [ref=e93]: score —
+        - generic [ref=e94]: micro-BT —
+        - generic [ref=e95]: status monitorando
+      - generic [ref=e96]: Universo automático ativo — varre e troca para o par com edge (micro-BT>0).
+    - banner [ref=e97]:
+      - generic [ref=e98]:
+        - combobox "Moeda de cotação" [ref=e99]:
+          - option "Todas cotações"
+          - option "USDT" [selected]
+          - option "BRL"
+          - option "FDUSD"
+          - option "USDC"
+          - option "USD"
+          - option "BTC"
+          - option "ETH"
+          - option "BNB"
+          - option "EUR"
+          - option "TRY"
+          - option "TUSD"
+          - option "DAI"
+        - searchbox "Buscar (BTC, ETH, SOL…)" [ref=e100]
+        - combobox "Par de trading" [ref=e101]:
+          - option "BTCUSDT" [selected]
+        - textbox "Ou digite o par" [ref=e102]: BTCUSDT
+        - combobox [ref=e103]:
+          - option "1m"
+          - option "5m"
+          - option "15m" [selected]
+          - option "1h"
+          - option "4h"
+          - option "1d"
+        - button "Atualizar" [ref=e104] [cursor=pointer]
+        - button "Coletar" [ref=e105] [cursor=pointer]
+        - generic [ref=e106]: —
+      - generic [ref=e107]:
+        - generic [ref=e108]: —
+        - generic [ref=e109]: —
+        - generic [ref=e110]: pares…
+    - generic [ref=e111]:
+      - generic [ref=e112]:
+        - generic [ref=e113]: Saldo inicial
+        - generic [ref=e114]: 995.60 USDT
+      - generic [ref=e115]:
+        - generic [ref=e116]: Saldo atual (livre)
+        - generic [ref=e117]: 995.60 USDT
+      - generic [ref=e118]:
+        - generic [ref=e119]: Valor das compras
+        - generic [ref=e120]: 0.00 USDT
+      - generic [ref=e121]:
+        - generic [ref=e122]: Última compra
+        - generic [ref=e123]: Nenhuma ainda
+      - generic [ref=e124]:
+        - generic [ref=e125]: PnL sessão (L/P)
+        - generic [ref=e126]: "0.00"
+      - generic [ref=e127]:
+        - generic [ref=e128]: PnL realizado · aberto
+        - generic [ref=e129]: R 0.00 · A 0.00
+    - generic [ref=e130]:
+      - generic [ref=e131]:
+        - generic [ref=e132]: Iterações
+        - generic [ref=e133]: "6"
+      - generic [ref=e134]:
+        - generic [ref=e135]: BUY / SELL / HOLD
+        - generic [ref=e136]: 0 / 0 / 6
+      - generic [ref=e137]:
+        - generic [ref=e138]: Fills
+        - generic [ref=e139]: "0"
+      - generic [ref=e140]:
+        - generic [ref=e141]: Wins · Loss
+        - generic [ref=e142]: 0 · 0
+      - generic [ref=e143]:
+        - generic [ref=e144]: Filtros / Risk block
+        - generic [ref=e145]: 0 / 0
+      - generic [ref=e146]:
+        - generic [ref=e147]: Resultado
+        - generic [ref=e148]: NEUTRO
+    - generic [ref=e149]:
+      - generic [ref=e150]:
+        - generic [ref=e151]:
+          - text: Mercados Spot
+          - generic [ref=e152]: —
+        - table [ref=e154]:
+          - rowgroup [ref=e155]:
+            - row [ref=e156]:
+              - columnheader "Par" [ref=e157]
+              - columnheader "Base" [ref=e158]
+              - columnheader "Quote" [ref=e159]
+              - columnheader "Preço" [ref=e160]
+          - rowgroup [ref=e161]:
+            - row [ref=e162] [cursor=pointer]:
+              - cell "Carregando pares da Binance…" [ref=e163]
+      - generic [ref=e165]:
+        - generic [ref=e166]: Candlestick · 1s · scroll zoom · arraste pan
+        - button "Reset zoom" [ref=e167] [cursor=pointer]
+    - generic [ref=e170]:
+      - generic [ref=e171]:
+        - text: O que o agente está pensando
+        - generic [ref=e172]: HOLD
+      - generic [ref=e173]: Uptrend — sem novo cruzamento (aguardando setup)
+      - list [ref=e174]:
+        - listitem [ref=e175]: Analisando BTCUSDT no timeframe 1m
+        - listitem [ref=e176]: Coletando até 220 candles da Binance…
+        - listitem [ref=e177]: "Histórico ok: 220 barras (fechadas=220), último close=63378.01000000"
+        - listitem [ref=e178]: "Indicadores: EMA3=63380.31231075 · EMA5=63356.84001417 · RSI=n/a · tendência EMA20=n/a"
+        - listitem [ref=e179]: "Sinal bruto: HOLD (WEAK) — Uptrend — sem novo cruzamento (aguardando setup)"
+        - listitem [ref=e180]: "Conta: livre=995.60428583 USDT · equity=995.60428583 · posições abertas=0 · PnL não realizado≈0"
+        - listitem [ref=e181]: Mantendo HOLD — Uptrend — sem novo cruzamento (aguardando setup)
+        - listitem [ref=e182]: "Resumo: saldo inicial=995.60428583 · atual=995.60428583 · compras=0 · PnL sessão=0E-8 (neutro)"
+    - generic [ref=e183]:
+      - generic [ref=e184]:
+        - generic [ref=e185]: Status do agente
+        - generic [ref=e186]: "running: true modo: paper / PaperBroker par: BTCUSDT 1m poll: 2s · iter: 6 strategy: ema_cross_3_5 (raw_cross) força mín: WEAK SL/TP: 0.004 / 0.006 err: none kill: off"
+        - generic [ref=e187]:
+          - generic [ref=e188]:
+            - generic [ref=e189]: Modo
+            - text: paper / PaperBroker
+          - generic [ref=e190]:
+            - generic [ref=e191]: Mark
+            - text: 63,378.01
+          - generic [ref=e192]:
+            - generic [ref=e193]: Fills
+            - text: "0"
+          - generic [ref=e194]:
+            - generic [ref=e195]: Risk blocks
+            - text: "0"
+          - generic [ref=e196]:
+            - generic [ref=e197]: Força mín.
+            - text: WEAK
+          - generic [ref=e198]:
+            - generic [ref=e199]: Estratégia
+            - text: ema_cross_3_5
+        - generic [ref=e200]: Último sinal
+        - generic [ref=e201]: HOLD · WEAK price 63378.01000000 Uptrend — sem novo cruzamento (aguardando setup)
+        - generic [ref=e202]: Última compra / venda
+        - generic [ref=e203]: Nenhuma compra/venda nesta sessão
+      - generic [ref=e204]:
+        - generic [ref=e205]: Config do agente (edge)
+        - generic [ref=e206]:
+          - generic [ref=e207]:
+            - text: EMA fast
+            - spinbutton "EMA fast" [ref=e208]: "3"
+          - generic [ref=e209]:
+            - text: EMA slow
+            - spinbutton "EMA slow" [ref=e210]: "5"
+          - generic [ref=e211]:
+            - text: Tendência EMA
+            - spinbutton "Tendência EMA" [ref=e212]: "20"
+          - generic [ref=e213]:
+            - text: Poll (s)
+            - spinbutton "Poll (s)" [ref=e214]: "2"
+          - generic [ref=e215]:
+            - text: Posição máx %
+            - textbox "Posição máx %" [ref=e216]: "0.50"
+          - generic [ref=e217]:
+            - text: Stop loss %
+            - textbox "Stop loss %" [ref=e218]: "0.004"
+          - generic [ref=e219]:
+            - text: Take profit %
+            - textbox "Take profit %" [ref=e220]: "0.006"
+          - generic [ref=e221]:
+            - text: Força mín.
+            - combobox "Força mín." [ref=e222]:
+              - option "WEAK (mais trades)" [selected]
+              - option "MODERATE"
+              - option "STRONG"
+          - generic [ref=e223]:
+            - checkbox "Confirmações (tendência/RSI/volume)" [ref=e224]
+            - text: Confirmações (tendência/RSI/volume)
+        - generic [ref=e225]:
+          - button "Salvar config" [ref=e226] [cursor=pointer]
+          - button "Sinal agora" [ref=e227] [cursor=pointer]
+          - button "Backtest" [ref=e228] [cursor=pointer]
+        - generic [ref=e229]: Nenhum bot garante lucro. Isto opera paper/testnet (fundos fake). Mercado real tem taxas, slippage e regimes que quebram backtests.
+      - generic [ref=e230]:
+        - generic [ref=e231]: Feed ao vivo
+        - list [ref=e232]:
+          - listitem [ref=e233]: 14:13:58thinkingUptrend — sem novo cruzamento (aguardando setup)
+          - listitem [ref=e234]: 14:13:58holdUptrend — sem novo cruzamento (aguardando setup)
+          - listitem [ref=e235]: 14:13:58signalUptrend — sem novo cruzamento (aguardando setup)
+          - listitem [ref=e236]: "14:13:57universe_fallbackFallback: usando BTCUSDT (universo sem par elegível)"
+          - listitem [ref=e237]: 14:13:57thinkingFallback para BTCUSDT — sem par elegível no universo
+          - listitem [ref=e238]: 14:13:54thinkingUptrend — sem novo cruzamento (aguardando setup)
+          - listitem [ref=e239]: 14:13:54holdUptrend — sem novo cruzamento (aguardando setup)
+          - listitem [ref=e240]: 14:13:54signalUptrend — sem novo cruzamento (aguardando setup)
+          - listitem [ref=e241]: "14:13:53universe_fallbackFallback: usando BTCUSDT (universo sem par elegível)"
+          - listitem [ref=e242]: 14:13:53thinkingFallback para BTCUSDT — sem par elegível no universo
+          - listitem [ref=e243]: 14:13:50thinkingUptrend — sem novo cruzamento (aguardando setup)
+          - listitem [ref=e244]: 14:13:50holdUptrend — sem novo cruzamento (aguardando setup)
+          - listitem [ref=e245]: 14:13:50signalUptrend — sem novo cruzamento (aguardando setup)
+          - listitem [ref=e246]: "14:13:50universe_fallbackFallback: usando BTCUSDT (universo sem par elegível)"
+          - listitem [ref=e247]: 14:13:50thinkingFallback para BTCUSDT — sem par elegível no universo
+          - listitem [ref=e248]: 14:13:47thinkingUptrend — sem novo cruzamento (aguardando setup)
+          - listitem [ref=e249]: 14:13:47holdUptrend — sem novo cruzamento (aguardando setup)
+          - listitem [ref=e250]: 14:13:47signalUptrend — sem novo cruzamento (aguardando setup)
+          - listitem [ref=e251]: "14:13:46universe_fallbackFallback: usando BTCUSDT (universo sem par elegível)"
+          - listitem [ref=e252]: 14:13:46thinkingFallback para BTCUSDT — sem par elegível no universo
+          - listitem [ref=e253]: 14:13:43thinkingUptrend — sem novo cruzamento (aguardando setup)
+          - listitem [ref=e254]: 14:13:43holdUptrend — sem novo cruzamento (aguardando setup)
+          - listitem [ref=e255]: 14:13:43signalUptrend — sem novo cruzamento (aguardando setup)
+          - listitem [ref=e256]: "14:13:41universe_fallbackFallback: usando BTCUSDT (universo sem par elegível)"
+          - listitem [ref=e257]: 14:13:41thinkingFallback para BTCUSDT — sem par elegível no universo
+          - listitem [ref=e258]: 14:13:38thinkingUptrend — sem novo cruzamento (aguardando setup)
+          - listitem [ref=e259]: 14:13:38holdUptrend — sem novo cruzamento (aguardando setup)
+          - listitem [ref=e260]: 14:13:38signalUptrend — sem novo cruzamento (aguardando setup)
+          - listitem [ref=e261]: "14:13:38universe_fallbackFallback: usando BTCUSDT (universo sem par elegível)"
+          - listitem [ref=e262]: 14:13:38thinkingFallback para BTCUSDT — sem par elegível no universo
+          - listitem [ref=e263]: 14:13:38thinkingSem par elegível no universo
+          - listitem [ref=e264]: 14:13:38universeUniverso fraco — nenhum par elegível (seletivo)
+          - listitem [ref=e265]: 14:13:34thinkingAgente ligado — aguardando setup de qualidade
+          - listitem [ref=e266]: 14:13:34agent_startAgent started | mode=paper | broker=PaperBroker | real_money=false | saldo_inicial=995.60428583
+          - listitem [ref=e267]: 14:13:31session_startSaldo inicial USDT 995.60428583 | equity 995.60428583
+    - generic [ref=e268]:
+      - generic [ref=e269]:
+        - generic [ref=e270]: Posições abertas
+        - table [ref=e272]:
+          - rowgroup [ref=e273]:
+            - row [ref=e274]:
+              - columnheader "Symbol" [ref=e275]
+              - columnheader "Qty" [ref=e276]
+              - columnheader "Entry" [ref=e277]
+              - columnheader "Mark" [ref=e278]
+              - columnheader "PnL" [ref=e279]
+          - rowgroup [ref=e280]:
+            - row [ref=e281]:
+              - cell "Nenhuma" [ref=e282]
+      - generic [ref=e283]:
+        - generic [ref=e284]: Ordens recentes
+        - table [ref=e286]:
+          - rowgroup [ref=e287]:
+            - row [ref=e288]:
+              - columnheader "Id" [ref=e289]
+              - columnheader "Side" [ref=e290]
+              - columnheader "Status" [ref=e291]
+              - columnheader "Qty" [ref=e292]
+              - columnheader "Price" [ref=e293]
+          - rowgroup [ref=e294]:
+            - row [ref=e295]:
+              - cell "5e3acc" [ref=e296]
+              - cell "SELL" [ref=e297]
+              - cell "FILLED" [ref=e298]
+              - cell "0.007875" [ref=e299]
+              - cell "63,191.08" [ref=e300]
+            - row [ref=e301]:
+              - cell "bd5a7f" [ref=e302]
+              - cell "SELL" [ref=e303]
+              - cell "FILLED" [ref=e304]
+              - cell "0.007904" [ref=e305]
+              - cell "63,219.73" [ref=e306]
+            - row [ref=e307]:
+              - cell "3dbfc3" [ref=e308]
+              - cell "BUY" [ref=e309]
+              - cell "FILLED" [ref=e310]
+              - cell "0.007875" [ref=e311]
+              - cell "63,282.99" [ref=e312]
+            - row [ref=e313]:
+              - cell "a386bf" [ref=e314]
+              - cell "SELL" [ref=e315]
+              - cell "FILLED" [ref=e316]
+              - cell "0.007956" [ref=e317]
+              - cell "62,906.53" [ref=e318]
+    - generic [ref=e319]:
+      - generic [ref=e320]:
+        - generic [ref=e321]: Histórico de trades (fechados)
+        - table [ref=e323]:
+          - rowgroup [ref=e324]:
+            - row [ref=e325]:
+              - columnheader "Par" [ref=e326]
+              - columnheader "Entry" [ref=e327]
+              - columnheader "Exit" [ref=e328]
+              - columnheader "PnL" [ref=e329]
+              - columnheader "%" [ref=e330]
+              - columnheader "Duração" [ref=e331]
+          - rowgroup [ref=e332]:
+            - row [ref=e333]:
+              - cell "BTCUSDT" [ref=e334]
+              - cell "63,282.99" [ref=e335]
+              - cell "63,191.08" [ref=e336]
+              - cell "-1.22" [ref=e337]
+              - cell "-0.25%" [ref=e338]
+              - cell "1m 39s" [ref=e339]
+            - row [ref=e340]:
+              - cell "BTCUSDT" [ref=e341]
+              - cell "63,273.63" [ref=e342]
+              - cell "63,219.73" [ref=e343]
+              - cell "-0.93" [ref=e344]
+              - cell "-0.19%" [ref=e345]
+              - cell "1m 50s" [ref=e346]
+            - row [ref=e347]:
+              - cell "BTCUSDT" [ref=e348]
+              - cell "62,937.80" [ref=e349]
+              - cell "62,906.53" [ref=e350]
+              - cell "-0.75" [ref=e351]
+              - cell "-0.15%" [ref=e352]
+              - cell "1m 39s" [ref=e353]
+        - generic [ref=e354]: Total 3 trades · PnL -2.90 · WR 0% (0W/3L)
+      - generic [ref=e355]:
+        - generic [ref=e356]: Equity (saldo ao longo do tempo)
+        - table [ref=e359]:
+          - row [ref=e360]:
+            - cell
+            - cell [ref=e361]:
+              - link "Charting by TradingView" [ref=e365] [cursor=pointer]:
+                - /url: https://www.tradingview.com/?utm_medium=lwc-link&utm_campaign=lwc-chart&utm_source=127.0.0.1/
+            - cell [ref=e370]
+          - row [ref=e374]:
+            - cell
+            - cell [ref=e375]
+            - cell [ref=e379]
+        - generic [ref=e382]: 1,000.00 → 995.60 (-4.4000 USDT)
+    - generic [ref=e383]:
+      - generic [ref=e384]: Saída / debug
+      - generic [ref=e385]: Pronto. Use “Usar par do gráfico” → Start. Lucro real não é garantido.

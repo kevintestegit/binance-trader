@@ -16,7 +16,7 @@ def compute_metrics(
     total_fees: Decimal = Decimal("0"),
     total_slippage_cost: Decimal = Decimal("0"),
 ) -> dict[str, Any]:
-    """Compute educational performance statistics.
+    """Compute backtest performance statistics.
 
     Includes disclaimer field: past performance does not guarantee future results.
     """
@@ -78,7 +78,7 @@ def compute_metrics(
         "disclaimer": (
             "Desempenho passado não garante resultados futuros. "
             "Past performance does not guarantee future results. "
-            "Educational simulation only."
+            "Backtest simulation — not indicative of live trading results."
         ),
     }
 

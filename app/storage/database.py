@@ -7,6 +7,7 @@ Supports SQLite (``sqlite+aiosqlite:///./data/trader.db``) and PostgreSQL
 from __future__ import annotations
 
 from collections.abc import AsyncGenerator
+from datetime import UTC
 from pathlib import Path
 
 from sqlalchemy.ext.asyncio import (
@@ -15,6 +16,7 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
     create_async_engine,
 )
+from sqlalchemy.pool import StaticPool
 
 from app.config.settings import get_settings
 
@@ -37,14 +39,19 @@ def get_engine() -> AsyncEngine:
             db_path.parent.mkdir(parents=True, exist_ok=True)
 
         connect_args: dict[str, object] = {}
+        pool_kwargs: dict[str, object] = {}
         if settings.is_sqlite:
             connect_args["check_same_thread"] = False
+            # Single connection serializes all sessions (no "database is
+            # locked" between the loop session and broker sessions).
+            pool_kwargs["poolclass"] = StaticPool
 
         _engine = create_async_engine(
             url,
             echo=settings.debug and settings.app_env == "development",
             connect_args=connect_args,
             pool_pre_ping=not settings.is_sqlite,
+            **pool_kwargs,
         )
         _session_factory = async_sessionmaker(
             bind=_engine,
@@ -87,6 +94,29 @@ async def init_db() -> None:
     engine = get_engine()
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+
+
+async def prune_old_data(signal_days: int = 7, candle_days: int = 30) -> None:
+    """Delete old signals/snapshots/candles so the SQLite file stays small.
+
+    ponytail: crude row-count ceiling — candles keep only ~30 days because
+    the collector re-fetches recent history anyway on each start.
+    """
+    from datetime import datetime, timedelta
+
+    from sqlalchemy import delete
+
+    from app.storage.models import AccountSnapshotModel, CandleModel, SignalModel
+
+    async with async_session_factory()() as session:
+        cutoff_sig = datetime.now(UTC) - timedelta(days=signal_days)
+        cutoff_cdl = datetime.now(UTC) - timedelta(days=candle_days)
+        await session.execute(delete(SignalModel).where(SignalModel.created_at < cutoff_sig))
+        await session.execute(
+            delete(AccountSnapshotModel).where(AccountSnapshotModel.created_at < cutoff_sig)
+        )
+        await session.execute(delete(CandleModel).where(CandleModel.open_time < cutoff_cdl))
+        await session.commit()
 
 
 async def dispose_engine() -> None:

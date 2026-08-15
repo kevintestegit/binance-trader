@@ -97,7 +97,7 @@ def test_broker_modules() -> None:
     assert "testnet_broker" in names
     assert "live_broker" in names
 
-    from app.execution import paper_broker, live_broker
+    from app.execution import live_broker, paper_broker
 
     assert hasattr(paper_broker, "PaperBroker")
     assert hasattr(live_broker, "LiveBroker")

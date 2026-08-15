@@ -1,6 +1,7 @@
-# Future VM / production layout.
+# Docker Compose for production deployment.
 # Local development on Windows does NOT require Docker — use SQLite + uvicorn.
-# Real trading is never enabled regardless of environment variables.
+# Live trading requires EXECUTION_MODE=live + REAL_TRADING_ENABLED=true + LIVE_TRADING_ACK.
+# Never deploy with REAL_TRADING_ENABLED=true unless you understand the risks.
 
 services:
   api:

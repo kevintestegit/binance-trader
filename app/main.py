@@ -1,13 +1,13 @@
 """FastAPI application entrypoint.
 
-Educational paper-trading platform only — no real money paths.
+Algorithmic trading platform for Binance Spot with paper, testnet, and live modes.
 """
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import AsyncIterator
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse
@@ -20,7 +20,7 @@ from app.api.routes import health as health_routes
 from app.config.logging import get_logger, setup_logging
 from app.config.settings import get_settings
 from app.services.trading_loop import get_trading_loop
-from app.storage.database import dispose_engine, init_db
+from app.storage.database import dispose_engine, init_db, prune_old_data
 
 logger = get_logger(__name__)
 
@@ -33,10 +33,11 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     setup_logging(settings.log_level)
     logger.info(
-        "Starting %s v%s | env=%s | broker=PaperBroker | trading_enabled=%s | real_trading=%s",
+        "Starting %s v%s | env=%s | mode=%s | trading_enabled=%s | real_trading=%s",
         settings.app_name,
         __version__,
         settings.app_env,
+        settings.execution_mode,
         settings.trading_enabled,
         settings.real_trading_enabled,
     )
@@ -47,6 +48,11 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         "Database initialized (%s)",
         "sqlite" if settings.is_sqlite else "postgresql",
     )
+
+    try:
+        await prune_old_data()
+    except Exception as exc:
+        logger.warning("Data pruning failed: %s", exc)
 
     loop = get_trading_loop()
     # Keep agent running on this machine when enabled (realtime loop)
@@ -75,8 +81,8 @@ def create_app() -> FastAPI:
         title=settings.app_name,
         version=__version__,
         description=(
-            "Educational Binance Spot **paper-trading** platform. "
-            "Real money trading is not supported. Only PaperBroker is available."
+            "Binance Spot **algorithmic trading** platform. "
+            "Modes: paper (local sim), testnet (fake funds), live (real money)."
         ),
         lifespan=lifespan,
         docs_url="/docs",

@@ -13,7 +13,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import time
-from decimal import Decimal, ROUND_DOWN
+from decimal import ROUND_DOWN, Decimal
 from typing import Any
 from urllib.parse import urlencode, urlparse
 
@@ -23,7 +23,9 @@ from app.config.logging import get_logger
 
 logger = get_logger(__name__)
 
-_ALLOWED_LIVE_HOSTS = frozenset({"api.binance.com", "api1.binance.com", "api2.binance.com", "api3.binance.com"})
+_ALLOWED_LIVE_HOSTS = frozenset(
+    {"api.binance.com", "api1.binance.com", "api2.binance.com", "api3.binance.com"}
+)
 LIVE_ACK_PHRASE = "I_UNDERSTAND_RISK"
 
 
@@ -145,15 +147,13 @@ class BinanceLiveSignedClient:
         return r.status_code == 200
 
     async def get_ticker_price(self, symbol: str) -> Decimal:
-        r = await self._client.get(
-            "/api/v3/ticker/price", params={"symbol": symbol.upper()}
-        )
+        r = await self._client.get("/api/v3/ticker/price", params={"symbol": symbol.upper()})
         r.raise_for_status()
         return Decimal(str(r.json()["price"]))
 
     async def get_account(self) -> dict[str, Any]:
         # Read-only account does not require order arming
-        return await self._signed_request("GET", "/api/v3/account", require_armed=False)
+        return dict(await self._signed_request("GET", "/api/v3/account", require_armed=False))
 
     async def get_free_balance(self, asset: str) -> Decimal:
         acct = await self.get_account()
@@ -217,9 +217,67 @@ class BinanceLiveSignedClient:
             symbol,
             quantity,
         )
-        return await self._signed_request(
-            "POST", "/api/v3/order", params, require_armed=True
+        return dict(await self._signed_request("POST", "/api/v3/order", params, require_armed=True))
+
+    async def place_oco_order(
+        self,
+        *,
+        symbol: str,
+        side: str,
+        quantity: Decimal,
+        price: Decimal,  # Limit price — TP leg (above market for SELL)
+        stop_price: Decimal,  # Stop trigger — SL leg (below market for SELL)
+        stop_limit_price: Decimal | None = None,
+        list_client_order_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Place an OCO (One-Cancels-Other) order on **mainnet** — real money.
+
+        Parameters
+        ----------
+        symbol:
+            Trading pair, e.g. ``BTCUSDT``.
+        side:
+            ``SELL`` for closing a long (the expected side).
+        quantity:
+            Base-asset quantity to sell.
+        price:
+            Limit price for the first leg. For a SELL OCO this is the
+            **take-profit** leg (limit maker order above market).
+        stop_price:
+            Stop trigger price for the second leg. For a SELL OCO this
+            is the **stop-loss** leg (stop-limit order below market).
+        stop_limit_price:
+            Optional limit price for the stop-loss leg. Defaults to
+            ``stop_price`` if omitted.
+        list_client_order_id:
+            Optional client ID for the OCO list.
+        """
+        self.assert_orders_armed()
+        params: dict[str, Any] = {
+            "symbol": symbol.upper(),
+            "side": side.upper(),
+            "quantity": format(quantity, "f"),
+            "price": format(price, "f"),
+            "stopPrice": format(stop_price, "f"),
+            "stopLimitTimeInForce": "GTC",
+        }
+        if stop_limit_price is not None:
+            params["stopLimitPrice"] = format(stop_limit_price, "f")
+        if list_client_order_id:
+            params["listClientOrderId"] = list_client_order_id
+        logger.warning(
+            "LIVE MAINNET OCO %s %s qty=%s price=%s stop=%s — REAL MONEY",
+            side.upper(),
+            symbol.upper(),
+            quantity,
+            price,
+            stop_price,
         )
+        return dict(await self._signed_request("POST", "/api/v3/order", params, require_armed=True))
+
+    async def get_open_oco_orders(self) -> list[dict[str, Any]]:
+        """List all currently open OCO order lists (read-only)."""
+        return list(await self._signed_request("GET", "/api/v3/openOrderList", require_armed=False))
 
     async def close(self) -> None:
         await self._client.aclose()

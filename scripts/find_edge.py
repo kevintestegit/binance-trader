@@ -12,13 +12,12 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
-import sys
+from collections.abc import Sequence
 from decimal import Decimal
-from typing import Any, Sequence
+from typing import Any
 
 from app.backtesting.engine import BacktestEngine
 from app.config.settings import Settings, get_settings
-from app.domain.candles import Candle
 from app.exchange.binance_rest import BinancePublicClient
 from app.market.universe import top_usdt_by_volume
 from app.strategies.ema_cross import EmaCrossStrategy
@@ -116,7 +115,7 @@ async def main() -> int:
         print(json.dumps({"ranked": ranked, "all": results}, indent=2, default=str))
         return 0
 
-    print(f"=== Edge sweep: top {args.size} USDT × {','.join(tfs)} (limit {args.limit}) ===")
+    print(f"=== Edge sweep: top {args.size} USDT x {','.join(tfs)} (limit {args.limit}) ===")
     print(f"{'SYMBOL':<12}{'TF':<6}{'TR':>5}{'RET%':>9}{'WIN%':>7}{'DD%':>8}{'PF':>7}")
     for r in ranked[:15]:
         print(
@@ -125,7 +124,7 @@ async def main() -> int:
             f"{r['max_drawdown_pct']:>8.2f}{r['profit_factor']:>7.2f}"
         )
     if not ranked:
-        print("Nenhum par com edge (ret>0 e trades>=%d) neste sweep." % args.min_trades)
+        print(f"Nenhum par com edge (ret>0 e trades>={args.min_trades}) neste sweep.")
         return 1
     best = ranked[0]
     print(

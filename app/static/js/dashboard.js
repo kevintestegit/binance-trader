@@ -756,6 +756,7 @@ async function refreshAgentLive() {
         sym.textContent = `${pickB.symbol} (${pairLabel})`;
         sc.textContent = Number(pickB.score ?? 0).toFixed(1);
         mc.textContent = `${pickB.micro_return_pct ?? "—"}%`;
+        mc.classList.toggle("neg", Number(pickB.micro_return_pct) < 0);
         stt.textContent = "edge encontrado · operando";
         rs.textContent =
           pickB.reason ||
@@ -765,6 +766,7 @@ async function refreshAgentLive() {
         sym.textContent = `${activeSym} (${pairLabel})`;
         sc.textContent = "—";
         mc.textContent = "—";
+        mc.classList.remove("neg");
         stt.textContent = live.agent?.running ? "monitorando" : "par configurado";
         rs.textContent = universeOn
           ? `Universo automático ativo — varre e troca para o par com edge (micro-BT>0).`
@@ -812,7 +814,8 @@ async function refreshAgentLive() {
           .slice(0, 8)
           .map((r) => {
             const ok = r.eligible ? "✓" : "·";
-            return `<div><span class="k">${ok} ${r.symbol}</span><span class="v">${Number(r.score || 0).toFixed(1)} · ${r.micro_return_pct}%</span></div>`;
+            const bad = Number(r.micro_return_pct) < 0;
+            return `<div><span class="k">${ok} ${r.symbol}</span><span class="v${bad ? " neg" : ""}">${Number(r.score || 0).toFixed(1)} · ${r.micro_return_pct}%</span></div>`;
           })
           .join("");
       }
@@ -845,15 +848,15 @@ async function refreshAgentLive() {
 async function loadBotConfig() {
   try {
     const c = await api("/api/bot/config");
-    if ($("cfg-ema-fast")) $("cfg-ema-fast").value = c.ema_fast ?? 12;
-    if ($("cfg-ema-slow")) $("cfg-ema-slow").value = c.ema_slow ?? 26;
-    if ($("cfg-trend")) $("cfg-trend").value = c.trend_period ?? 50;
-    if ($("cfg-poll")) $("cfg-poll").value = c.poll_seconds ?? 10;
-    if ($("cfg-pos")) $("cfg-pos").value = c.max_position_percent ?? "0.12";
-    if ($("cfg-sl")) $("cfg-sl").value = c.stop_loss_percent ?? "0.015";
-    if ($("cfg-tp")) $("cfg-tp").value = c.take_profit_percent ?? "0.045";
-    if ($("cfg-strength")) $("cfg-strength").value = c.min_signal_strength || "MODERATE";
-    if ($("cfg-confirm")) $("cfg-confirm").checked = c.use_confirmations !== false;
+    if ($("cfg-ema-fast")) $("cfg-ema-fast").value = c.ema_fast ?? 3;
+    if ($("cfg-ema-slow")) $("cfg-ema-slow").value = c.ema_slow ?? 5;
+    if ($("cfg-trend")) $("cfg-trend").value = c.trend_period ?? 20;
+    if ($("cfg-poll")) $("cfg-poll").value = c.poll_seconds ?? 2;
+    if ($("cfg-pos")) $("cfg-pos").value = c.max_position_percent ?? "0.50";
+    if ($("cfg-sl")) $("cfg-sl").value = c.stop_loss_percent ?? "0.004";
+    if ($("cfg-tp")) $("cfg-tp").value = c.take_profit_percent ?? "0.006";
+    if ($("cfg-strength")) $("cfg-strength").value = c.min_signal_strength || "WEAK";
+    if ($("cfg-confirm")) $("cfg-confirm").checked = c.use_confirmations === true;
     if ($("agent-pair-label")) {
       $("agent-pair-label").textContent = `${c.symbol} · ${c.interval}`;
     }
@@ -869,14 +872,14 @@ async function loadBotConfig() {
 
 function readConfigBody(extra = {}) {
   return {
-    ema_fast: Number($("cfg-ema-fast")?.value || 12),
-    ema_slow: Number($("cfg-ema-slow")?.value || 26),
-    trend_period: Number($("cfg-trend")?.value || 50),
-    poll_seconds: Number($("cfg-poll")?.value || 10),
-    max_position_percent: String($("cfg-pos")?.value || "0.12"),
-    stop_loss_percent: String($("cfg-sl")?.value || "0.015"),
-    take_profit_percent: String($("cfg-tp")?.value || "0.045"),
-    min_signal_strength: $("cfg-strength")?.value || "MODERATE",
+    ema_fast: Number($("cfg-ema-fast")?.value || 3),
+    ema_slow: Number($("cfg-ema-slow")?.value || 5),
+    trend_period: Number($("cfg-trend")?.value || 20),
+    poll_seconds: Number($("cfg-poll")?.value || 2),
+    max_position_percent: String($("cfg-pos")?.value || "0.50"),
+    stop_loss_percent: String($("cfg-sl")?.value || "0.004"),
+    take_profit_percent: String($("cfg-tp")?.value || "0.006"),
+    min_signal_strength: $("cfg-strength")?.value || "WEAK",
     use_confirmations: !!$("cfg-confirm")?.checked,
     ...extra,
   };
@@ -953,6 +956,91 @@ async function refreshOrders() {
   }
 }
 
+let equityChart = null;
+let equitySeries = null;
+
+function fmtDuration(sec) {
+  if (sec == null) return "—";
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return m > 0 ? `${m}m ${s}s` : `${s}s`;
+}
+
+async function refreshHistory() {
+  try {
+    const data = await api("/api/positions/history?limit=50");
+    const body = $("history-body");
+    if (!data.trades?.length) {
+      body.innerHTML = '<tr><td colspan="6" class="dim">Nenhum trade fechado</td></tr>';
+    } else {
+      body.innerHTML = data.trades
+        .map((t) => {
+          const n = Number(t.realized_pnl);
+          const cls = n > 0 ? "pos" : n < 0 ? "neg" : "";
+          return `<tr>
+            <td>${t.symbol}</td>
+            <td>${money(t.entry_price)}</td>
+            <td>${money(t.exit_price)}</td>
+            <td class="${cls}">${money(t.realized_pnl)}</td>
+            <td class="${cls}">${t.pnl_pct ?? "—"}%</td>
+            <td>${fmtDuration(t.duration_seconds)}</td>
+          </tr>`;
+        })
+        .join("");
+    }
+    const total = $("history-total");
+    if (total) {
+      const cls = Number(data.total_pnl) > 0 ? "pos" : Number(data.total_pnl) < 0 ? "neg" : "";
+      total.textContent = `Total ${data.count} trades · PnL ${money(data.total_pnl)} · WR ${data.win_rate_pct ?? "—"}% (${data.wins}W/${data.losses}L)`;
+      total.classList.remove("pos", "neg");
+      if (cls) total.classList.add(cls);
+    }
+  } catch (e) {
+    $("history-body").innerHTML = `<tr><td colspan="6">${e.message}</td></tr>`;
+  }
+}
+
+async function refreshEquity() {
+  try {
+    const data = await api("/api/positions/equity?limit=200");
+    const points = (data.points || [])
+      .filter((p) => p.balance != null)
+      .map((p) => ({ time: p.time, value: Number(p.balance) }));
+    const host = $("equity-chart");
+    if (!host) return;
+    if (!equityChart) {
+      equityChart = LightweightCharts.createChart(host, {
+        height: 260,
+        layout: { background: { color: "transparent" }, textColor: "#9aa7b8" },
+        grid: { vertLines: { color: "#1c2333" }, horzLines: { color: "#1c2333" } },
+        rightPriceScale: { borderColor: "#2a3245" },
+        timeScale: { borderColor: "#2a3245" },
+      });
+      equitySeries = equityChart.addLineSeries({
+        color: "#22c55e",
+        lineWidth: 2,
+        priceLineVisible: false,
+      });
+    }
+    if (points.length) {
+      equitySeries.setData(points);
+      equityChart.timeScale().fitContent();
+    }
+    const sum = $("equity-summary");
+    if (sum && points.length) {
+      const first = points[0].value;
+      const last = points[points.length - 1].value;
+      const delta = last - first;
+      const cls = delta > 0 ? "pos" : delta < 0 ? "neg" : "";
+      sum.textContent = `${money(first)} → ${money(last)} (${delta >= 0 ? "+" : ""}${delta.toFixed(4)} USDT)`;
+      sum.classList.remove("pos", "neg");
+      if (cls) sum.classList.add(cls);
+    }
+  } catch {
+    /* equity chart is secondary */
+  }
+}
+
 async function refreshAll() {
   if (fullRefreshBusy) return;
   fullRefreshBusy = true;
@@ -966,6 +1054,8 @@ async function refreshAll() {
       refreshAgentLive(),
       refreshPositions(),
       refreshOrders(),
+      refreshHistory(),
+      refreshEquity(),
     ]);
   } finally {
     fullRefreshBusy = false;
@@ -1047,8 +1137,8 @@ $("btn-signal").addEventListener("click", async () => {
 $("btn-backtest").addEventListener("click", async () => {
   const symbol = currentSymbol();
   const interval = $("interval").value;
-  const fast = Number($("cfg-ema-fast")?.value || 12);
-  const slow = Number($("cfg-ema-slow")?.value || 26);
+  const fast = Number($("cfg-ema-fast")?.value || 3);
+  const slow = Number($("cfg-ema-slow")?.value || 5);
   $("market-out").textContent = "Backtest…";
   try {
     // Collect first so backtest has data

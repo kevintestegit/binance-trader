@@ -1,10 +1,10 @@
 """Risk manager + kill switch unit tests (Phase 2)."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from app.config.settings import Settings
-from app.domain.candles import Candle, Timeframe  # noqa: F401 used below
+from app.domain.candles import Candle, Timeframe
 from app.domain.positions import Position
 from app.domain.signals import Signal, SignalAction
 from app.risk.kill_switch import KillSwitch
@@ -33,7 +33,7 @@ def _candle(
     closed: bool = True,
     age_seconds: int = 0,
 ) -> Candle:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     close_time = now - timedelta(seconds=age_seconds)
     return Candle(
         symbol="BTCUSDT",
