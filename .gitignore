@@ -80,3 +80,4 @@ desktop.ini
 
 # Jupyter
 .ipynb_checkpoints/
+tests/test_trader.db
