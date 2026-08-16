@@ -16,6 +16,8 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
+from app.agent.brain import StrategyBrain
+from app.agent.memory import PerformanceMemory
 from app.config.logging import get_logger
 from app.config.settings import Settings, get_settings
 from app.domain.orders import OrderSide
@@ -33,6 +35,7 @@ from app.services.pair_scorer import pick_best, rank_universe
 from app.storage.database import async_session_factory
 from app.storage.models import RiskEventModel, SignalModel
 from app.storage.repositories import AccountRepository
+from app.strategies.base import Strategy
 from app.strategies.ema_cross import EmaCrossStrategy
 
 logger = get_logger(__name__)
@@ -99,6 +102,10 @@ class TradingLoop:
         self._current_thinking: dict[str, Any] | None = None
         # Avoid re-entering on the same closed bar / same cross
         self._last_action_bar_key: str | None = None
+        self._action_bar_keys: set[str] = set()
+        self._last_hold_reasons: dict[str, str] = {}
+        self._bars_in_position_by_symbol: dict[str, int] = {}
+        self._symbol_strategy: dict[str, str] = {}
         self._notifier = TelegramNotifier.from_settings(self.settings)
         self.kill_switch = get_kill_switch()
         # Multi-pair universe ranking (paper)
@@ -106,12 +113,22 @@ class TradingLoop:
         self._universe_ranking: list[dict[str, Any]] = []
         self._picked: dict[str, Any] | None = None
         self._bars_in_position: int = 0
+        # Autonomous brain + persistent performance memory
+        self._memory = PerformanceMemory(
+            getattr(self.settings, "agent_memory_path", "data/agent_memory.json")
+        )
+        self._brain = StrategyBrain(self.settings, self._memory)
+        self._watchlist_snapshot: list[str] = []
         # WebSocket real-time prices
         self._ws_client: BinanceWebSocketClient | None = None
         self._stop_check_task: asyncio.Task[None] | None = None
         self._ws_mark_price: Decimal | None = None
+        self._ws_prices: dict[str, Decimal] = {}
 
-    def _build_strategy(self) -> EmaCrossStrategy:
+    def _build_strategy(self, symbol: str | None = None) -> Strategy:
+        """Strategy for a symbol: brain selection when autonomous, else EMA baseline."""
+        if symbol is not None and bool(getattr(self.settings, "agent_autonomous", True)):
+            return self._brain.strategy_for(symbol)
         s = self.settings
         return EmaCrossStrategy(
             fast_period=s.bot_ema_fast,
@@ -148,11 +165,18 @@ class TradingLoop:
             }
         )
 
-    def _think(self, steps: list[str], *, decision: str, summary: str) -> dict[str, Any]:
+    def _think(
+        self,
+        steps: list[str],
+        *,
+        decision: str,
+        summary: str,
+        symbol: str | None = None,
+    ) -> dict[str, Any]:
         """Record human-readable agent reasoning for the dashboard."""
         thought = {
             "ts": datetime.now(UTC).isoformat(),
-            "symbol": self.settings.bot_symbol,
+            "symbol": (symbol or self.settings.bot_symbol).upper(),
             "interval": self.settings.bot_interval,
             "summary": summary,
             "decision": decision,
@@ -269,6 +293,10 @@ class TradingLoop:
             "selected_symbol": self.settings.bot_symbol,
             "picked": self._picked,
             "universe_top": self._universe_ranking[:10],
+            "autonomous": bool(getattr(self.settings, "agent_autonomous", True)),
+            "watchlist": list(self._watchlist_snapshot),
+            "brain": self._brain.state(),
+            "memory": self._memory.to_dict(),
         }
 
     async def _capture_session_start(self) -> None:
@@ -301,19 +329,19 @@ class TradingLoop:
         except Exception as exc:
             logger.warning("Could not capture session start balance: %s", exc)
 
-    async def _start_websocket(self) -> None:
+    async def _start_websocket(self, symbols: list[str] | None = None) -> None:
         """Start the WebSocket client for real-time prices.
 
         Auto-detects testnet/mainnet WebSocket URL based on execution mode.
-        The callback checks ``settings.bot_symbol`` dynamically so it works
-        even when the pair changes via :meth:`rescan_universe`.
+        Subscribes to the watchlist symbols so multi-pair stop checks and
+        mark prices stay current; callbacks index prices by symbol.
         """
         if not bool(getattr(self.settings, "ws_enabled", True)):
             return
         if self._ws_client is not None:
             return
 
-        symbol = self.settings.bot_symbol.upper()
+        symbol_list = [s.upper() for s in (symbols or [self.settings.bot_symbol])]
         max_reconnect = getattr(self.settings, "ws_max_reconnect_delay", 60.0)
 
         # Auto-detect testnet vs mainnet WebSocket URL
@@ -323,33 +351,53 @@ class TradingLoop:
             ws_url = getattr(self.settings, "ws_base_url", "wss://stream.binance.com:9443")
 
         self._ws_client = BinanceWebSocketClient(
-            symbols=[symbol],
+            symbols=symbol_list,
             base_url=ws_url,
             max_reconnect_delay=max_reconnect,
         )
 
-        # Callback: uses dynamic symbol from settings (supports universe rescans)
+        # Callback: store per-symbol marks (supports watchlist rotation)
         def _on_price(sym: str, price: Decimal) -> None:
-            active = self.settings.bot_symbol.upper()
-            if sym.upper() == active:
+            key = sym.upper()
+            self._ws_prices[key] = price
+            if key == self.settings.bot_symbol.upper():
                 self._ws_mark_price = price
 
         self._ws_client.add_callback(_on_price)
         await self._ws_client.start()
 
-        # Wait briefly for first price
+        # Wait briefly for the first price of the primary symbol
         for _ in range(10):
-            p = await self._ws_client.get_price(symbol)
+            p = await self._ws_client.get_price(symbol_list[0])
             if p is not None:
-                self._ws_mark_price = p
+                self._ws_prices[symbol_list[0]] = p
+                if symbol_list[0] == self.settings.bot_symbol.upper():
+                    self._ws_mark_price = p
                 logger.info(
-                    "WebSocket initial price %s = %s (url=%s)",
-                    symbol,
+                    "WebSocket initial price %s = %s (url=%s, syms=%s)",
+                    symbol_list[0],
                     p,
                     ws_url,
+                    len(symbol_list),
                 )
                 break
             await asyncio.sleep(0.3)
+
+    async def _ensure_ws_symbols(self, symbols: list[str]) -> None:
+        """Keep WS subscriptions in sync with the watchlist (rate: on change)."""
+        if not bool(getattr(self.settings, "ws_enabled", True)):
+            return
+        desired = sorted({s.upper() for s in symbols if s})
+        current = sorted(set(self._ws_client.subscribed_symbols)) if self._ws_client else []
+        if current == desired:
+            return
+        logger.info("Watchlist changed %s → %s — restarting WebSocket", current, desired)
+        await self._stop_websocket()
+        await self._start_websocket(desired)
+        if self._running and self._stop_check_task is None:
+            self._stop_check_task = asyncio.create_task(
+                self._run_stop_check_loop(), name="stop-check-ws"
+            )
 
     async def _stop_websocket(self) -> None:
         """Stop the WebSocket client."""
@@ -375,12 +423,11 @@ class TradingLoop:
             try:
                 if self.kill_switch.is_active:
                     break
-                if self._ws_mark_price is not None:
+                prices = {s: p for s, p in self._ws_prices.items() if p is not None}
+                if prices:
                     broker = get_active_broker(self.settings)
                     if hasattr(broker, "check_stops"):
-                        stops = await broker.check_stops(
-                            {self.settings.bot_symbol.upper(): self._ws_mark_price}
-                        )
+                        stops = await broker.check_stops(prices)
                         # Sync OCO positions in fast loop (no-op on brokers without OCO)
                         if hasattr(broker, "sync_oco_positions"):
                             await broker.sync_oco_positions()
@@ -399,9 +446,11 @@ class TradingLoop:
                                     int(self._metrics.get("stop_hits", 0)) + 1
                                 )
                                 self._metrics["losses"] = int(self._metrics.get("losses", 0)) + 1
+                            self._record_outcome(so.symbol, rpnl)
                             self._push_feed(
                                 "fast_stop",
                                 {
+                                    "symbol": so.symbol,
                                     "side": so.side.value
                                     if hasattr(so.side, "value")
                                     else str(so.side),
@@ -415,6 +464,19 @@ class TradingLoop:
             except Exception as exc:
                 logger.debug("Fast stop check error: %s", exc)
             await asyncio.sleep(2.0)
+
+    def _record_outcome(self, symbol: str, rpnl: Any) -> None:
+        """Feed the performance memory when a position closes with known PnL."""
+        if rpnl is None:
+            return
+        try:
+            strat = self._symbol_strategy.get(
+                symbol.upper()
+            ) or self._memory.strategy_for_symbol(symbol)
+            if strat:
+                self._memory.record_outcome(symbol, strat, Decimal(str(rpnl)))
+        except Exception as exc:
+            logger.debug("memory record failed for %s: %s", symbol, exc)
 
     async def start(self) -> dict[str, Any]:
         if self._running:
@@ -626,6 +688,48 @@ class TradingLoop:
         )
         return self._universe_ranking
 
+    async def _watchlist(self) -> list[str]:
+        """Symbols to trade this iteration: top eligible pairs + held positions.
+
+        Universe disabled → legacy single configured symbol. Held positions
+        are always included so stops/exits keep being checked even if a pair
+        drops out of the ranking.
+        """
+        settings = self.settings
+        held: set[str] = set()
+        try:
+            broker = get_active_broker(settings)
+            held = {p.symbol.upper() for p in await broker.get_positions()}
+        except Exception:
+            held = set()
+
+        if not bool(getattr(settings, "bot_universe_enabled", True)):
+            base = [settings.bot_symbol.upper()]
+        else:
+            size = max(1, int(getattr(settings, "agent_watchlist_size", 3)))
+            eligible = [
+                str(p.get("symbol")).upper()
+                for p in self._universe_ranking
+                if p.get("eligible") and p.get("symbol")
+            ]
+            base = eligible[:size] or [settings.bot_symbol.upper()]
+
+        merged: list[str] = []
+        for sym in [*base, *sorted(held)]:
+            if sym and sym not in merged:
+                merged.append(sym)
+        self._watchlist_snapshot = merged
+        return merged
+
+    def force_brain_review(self, symbols: list[str] | None = None) -> int:
+        """Queue a strategy review (next iteration picks it up)."""
+        target = [s.upper() for s in (symbols or self._watchlist_snapshot or [])]
+        if not target:
+            target = [self.settings.bot_symbol.upper()]
+        for sym in target:
+            self._brain.force_review(sym)
+        return len(target)
+
     @staticmethod
     def _interval_seconds(interval: str) -> int:
         mapping = {
@@ -719,7 +823,6 @@ class TradingLoop:
             and self._picked.get("symbol") is None
             and self._picked.get("eligible") is False
         ):
-            # Reset anti-duplicate key when falling back to a different symbol
             self._last_action_bar_key = None
             logger.info(
                 "Universe fallback → using configured symbol %s",
@@ -742,17 +845,16 @@ class TradingLoop:
                 },
             )
 
-        symbol = settings.bot_symbol.upper()
-        interval = settings.bot_interval
-        strategy = self._build_strategy()
-        risk = RiskManager(settings=settings, kill_switch=self.kill_switch)
-        market_url = settings.market_data_base_url
+        symbols = await self._watchlist()
+        await self._ensure_ws_symbols(symbols)
+
         exchange = BinancePublicClient(
-            base_url=market_url,
+            base_url=settings.market_data_base_url,
             timeout=settings.binance_timeout_seconds,
         )
         factory = async_session_factory()
         broker = get_active_broker(settings)
+        risk = RiskManager(settings=settings, kill_switch=self.kill_switch)
 
         try:
             # Periodic balance snapshot (~1/min) for the equity curve
@@ -771,520 +873,622 @@ class TradingLoop:
                 except Exception as exc:
                     logger.warning("Balance snapshot failed: %s", exc)
 
+            await self._capture_session_start()
+
+            per_symbol: list[dict[str, Any]] = []
             async with factory() as session:
-                repo = CandleRepository(session)
-                collector = CandleCollector(exchange, repo)
-                # Need enough history for trend EMA + RSI confirmations
-                limit = max(strategy.min_bars + 80, 220)
-                await self._capture_session_start()
-                steps: list[str] = [
-                    f"Analisando {symbol} no timeframe {interval}",
-                    f"Coletando até {limit} candles da Binance…",
-                ]
-                candles = await collector.collect_and_return_stored(symbol, interval, limit=limit)
-                if not candles:
-                    await session.commit()
-                    self._push_feed("no_candles", {"symbol": symbol})
-                    self._think(
-                        [*steps, "Sem candles — não consigo decidir"],
-                        decision="WAIT",
-                        summary="Sem dados de mercado",
+                for symbol in symbols:
+                    try:
+                        res = await self._process_symbol(symbol, session, exchange, broker, risk)
+                    except Exception as exc:
+                        logger.exception("Symbol cycle failed for %s: %s", symbol, exc)
+                        self._push_feed(
+                            "symbol_error", {"symbol": symbol, "message": str(exc)}
+                        )
+                        res = {"ok": False, "symbol": symbol, "last_error": str(exc)}
+                    per_symbol.append(res)
+                await session.commit()
+
+            any_ok = any(r.get("ok") for r in per_symbol)
+            last_ok: dict[str, Any] = (
+                next((r for r in reversed(per_symbol) if r.get("ok")), {})
+                if per_symbol
+                else {}
+            )
+            result: dict[str, Any] = {
+                "ok": any_ok,
+                "watchlist": symbols,
+                "symbols": per_symbol,
+            }
+            result.update({k: v for k, v in last_ok.items() if k not in ("ok", "symbol")})
+            if not any_ok and per_symbol:
+                result["last_error"] = per_symbol[-1].get("last_error")
+            return result
+        finally:
+            await exchange.close()
+
+    async def _process_symbol(
+        self,
+        symbol: str,
+        session: Any,
+        exchange: BinancePublicClient,
+        broker: Any,
+        risk: RiskManager,
+    ) -> dict[str, Any]:
+        """Full decision pipeline for ONE symbol: collect → brain → signal → risk → fill."""
+        settings = self.settings
+        interval = settings.bot_interval
+        repo = CandleRepository(session)
+        collector = CandleCollector(exchange, repo)
+        # Need enough history for trend EMA + RSI confirmations of any candidate
+        baseline = self._build_strategy()
+        limit = max(baseline.min_bars + 80, 220)
+        steps: list[str] = [
+            f"Analisando {symbol} no timeframe {interval}",
+            f"Coletando até {limit} candles da Binance…",
+        ]
+        candles = await collector.collect_and_return_stored(symbol, interval, limit=limit)
+        if not candles:
+            self._push_feed("no_candles", {"symbol": symbol})
+            self._think(
+                [*steps, "Sem candles — não consigo decidir"],
+                decision="WAIT",
+                summary="Sem dados de mercado",
+                symbol=symbol,
+            )
+            return {"ok": False, "symbol": symbol, "message": "No candles available", "last_error": None}
+
+        # Prefer last *closed* bar for risk reference
+        closed = [c for c in candles if c.is_closed]
+        ref_candle = closed[-1] if closed else candles[-1]
+        steps.append(
+            f"Histórico ok: {len(candles)} barras "
+            f"(fechadas={len(closed)}), último close={ref_candle.close}"
+        )
+
+        # Autonomous brain: periodic strategy review for this symbol
+        if bool(getattr(settings, "agent_autonomous", True)) and self._brain.review_due(symbol):
+            try:
+                entry = self._brain.review(symbol, list(candles))
+                if entry:
+                    self._push_feed(
+                        "brain_review",
+                        {
+                            "symbol": symbol,
+                            "message": f"Revisão de estratégia: {entry['chosen']} — {entry['reason']}",
+                            "review": entry,
+                        },
                     )
-                    return {"ok": False, "message": "No candles available", "last_error": None}
-
-                # Prefer last *closed* bar for risk reference
-                closed = [c for c in candles if c.is_closed]
-                ref_candle = closed[-1] if closed else candles[-1]
-                steps.append(
-                    f"Histórico ok: {len(candles)} barras "
-                    f"(fechadas={len(closed)}), último close={ref_candle.close}"
-                )
-
-                signal = strategy.generate(candles)
-                if signal is None:
-                    await session.commit()
-                    self._push_feed("warmup", {"message": "Insufficient data"})
-                    self._think(
-                        [*steps, "Dados insuficientes para EMA/RSI (warmup)"],
-                        decision="WARMUP",
-                        summary="Aquecendo indicadores — ainda sem sinal",
-                    )
-                    return {
-                        "ok": True,
-                        "signal": None,
-                        "message": "Insufficient data for strategy",
-                        "last_error": None,
-                    }
-
-                meta = signal.metadata or {}
-                steps.append(
-                    f"Indicadores: EMA{settings.bot_ema_fast}={meta.get('ema_fast', '?')} · "
-                    f"EMA{settings.bot_ema_slow}={meta.get('ema_slow', '?')} · "
-                    f"RSI={meta.get('rsi', 'n/a')} · "
-                    f"tendência EMA{getattr(settings, 'bot_trend_period', 50)}={meta.get('ema_trend', 'n/a')}"
-                )
-                steps.append(
-                    f"Sinal bruto: {signal.action.value} "
-                    f"({signal.strength.value}) — {signal.reason}"
-                )
-
-                if signal.action == SignalAction.BUY:
-                    self._metrics["signals_buy"] = int(self._metrics["signals_buy"]) + 1
-                elif signal.action == SignalAction.SELL:
-                    self._metrics["signals_sell"] = int(self._metrics["signals_sell"]) + 1
-                else:
-                    self._metrics["signals_hold"] = int(self._metrics["signals_hold"]) + 1
-
-                if signal.action == SignalAction.HOLD:
-                    # Persist HOLD only when the decision reason changes,
-                    # otherwise every candle floods the signals table.
-                    if signal.reason != self._last_hold_reason:
-                        self._last_hold_reason = signal.reason
-                        session.add(
-                            SignalModel(
-                                signal_id=signal.signal_id,
-                                symbol=signal.symbol,
-                                action=signal.action.value,
-                                strength=signal.strength.value,
-                                price=signal.price,
-                                strategy=signal.strategy,
-                                reason=signal.reason,
-                                extra=signal.metadata or None,
+                    if entry.get("switched"):
+                        self._think(
+                            [
+                                f"Revisão autônoma de estratégia em {symbol}",
+                                f"Desafiante venceu: {entry['chosen']} (era {entry['previous']})",
+                                entry["reason"],
+                            ],
+                            decision="BRAIN_SWITCH",
+                            summary=f"{symbol}: estratégia → {entry['chosen']}",
+                            symbol=symbol,
+                        )
+                        with contextlib.suppress(Exception):
+                            await self._notifier.send(
+                                f"🧠 {symbol}: estratégia {entry['previous']} → {entry['chosen']}"
                             )
-                        )
-                else:
-                    session.add(
-                        SignalModel(
-                            signal_id=signal.signal_id,
-                            symbol=signal.symbol,
-                            action=signal.action.value,
-                            strength=signal.strength.value,
-                            price=signal.price,
-                            strategy=signal.strategy,
-                            reason=signal.reason,
-                            extra=signal.metadata or None,
-                        )
+            except Exception as exc:
+                logger.warning("Brain review failed for %s: %s", symbol, exc)
+
+        strategy = self._build_strategy(symbol)
+        signal = strategy.generate(candles)
+        if signal is None:
+            self._push_feed("warmup", {"message": "Insufficient data", "symbol": symbol})
+            self._think(
+                [*steps, "Dados insuficientes para os indicadores (warmup)"],
+                decision="WARMUP",
+                summary="Aquecendo indicadores — ainda sem sinal",
+                symbol=symbol,
+            )
+            return {
+                "ok": True,
+                "symbol": symbol,
+                "signal": None,
+                "message": "Insufficient data for strategy",
+                "last_error": None,
+            }
+
+        steps.append(
+            f"Estratégia ativa {strategy.name}: sinal bruto {signal.action.value} "
+            f"({signal.strength.value}) — {signal.reason}"
+        )
+
+        if signal.action == SignalAction.BUY:
+            self._metrics["signals_buy"] = int(self._metrics["signals_buy"]) + 1
+        elif signal.action == SignalAction.SELL:
+            self._metrics["signals_sell"] = int(self._metrics["signals_sell"]) + 1
+        else:
+            self._metrics["signals_hold"] = int(self._metrics["signals_hold"]) + 1
+
+        if signal.action == SignalAction.HOLD:
+            # Persist HOLD only when the decision reason changes per symbol,
+            # otherwise every candle floods the signals table.
+            if signal.reason != self._last_hold_reasons.get(symbol):
+                self._last_hold_reasons[symbol] = signal.reason
+                session.add(
+                    SignalModel(
+                        signal_id=signal.signal_id,
+                        symbol=signal.symbol,
+                        action=signal.action.value,
+                        strength=signal.strength.value,
+                        price=signal.price,
+                        strategy=signal.strategy,
+                        reason=signal.reason,
+                        extra=signal.metadata or None,
                     )
-                self._last_status["last_signal"] = signal.to_dict()
+                )
+        else:
+            session.add(
+                SignalModel(
+                    signal_id=signal.signal_id,
+                    symbol=signal.symbol,
+                    action=signal.action.value,
+                    strength=signal.strength.value,
+                    price=signal.price,
+                    strategy=signal.strategy,
+                    reason=signal.reason,
+                    extra=signal.metadata or None,
+                )
+            )
+        self._last_status["last_signal"] = signal.to_dict()
+        self._push_feed(
+            "signal",
+            {
+                "symbol": symbol,
+                "action": signal.action.value,
+                "strength": signal.strength.value,
+                "price": str(signal.price),
+                "reason": signal.reason,
+                "strategy": signal.strategy,
+            },
+        )
+
+        # Use WebSocket real-time price if available (more current than last close)
+        mark_price = self._ws_prices.get(symbol) or candles[-1].close
+        self._last_status["last_mark_price"] = str(mark_price)
+
+        positions = await broker.get_positions()
+        if hasattr(broker, "get_equity"):
+            equity = await broker.get_equity({symbol: mark_price})
+        else:
+            equity = await broker.get_balance()
+        balance = await broker.get_balance()
+        daily = (
+            await broker.get_daily_pnl()
+            if hasattr(broker, "get_daily_pnl")
+            else Decimal("0")
+        )
+
+        # Unrealized on open positions (live marks where known)
+        unreal = Decimal("0")
+        for p in positions:
+            mark = self._ws_prices.get(p.symbol.upper()) or (
+                mark_price if p.symbol.upper() == symbol else p.entry_price
+            )
+            try:
+                u = p.unrealized_pnl(mark)
+                if u is not None:
+                    unreal += Decimal(str(u))
+            except Exception:
+                with contextlib.suppress(Exception):
+                    unreal += (mark - p.entry_price) * p.quantity
+        self._metrics["unrealized_pnl"] = str(unreal)
+        steps.append(
+            f"Conta: livre={balance} {settings.paper_quote_asset} · "
+            f"equity={equity} · posições abertas={len(positions)} · "
+            f"PnL não realizado≈{unreal}"
+        )
+
+        stop_orders = []
+        # Time-stop: count bars while holding this symbol
+        pos_here = [p for p in positions if p.symbol.upper() == symbol]
+        if pos_here:
+            self._bars_in_position_by_symbol[symbol] = (
+                self._bars_in_position_by_symbol.get(symbol, 0) + 1
+            )
+        else:
+            self._bars_in_position_by_symbol[symbol] = 0
+        time_stop = int(getattr(settings, "bot_time_stop_bars", 0) or 0)
+        if (
+            time_stop > 0
+            and pos_here
+            and self._bars_in_position_by_symbol.get(symbol, 0) >= time_stop
+            and hasattr(broker, "submit_order")
+        ):
+            try:
+                p0 = pos_here[0]
+                bars_held = self._bars_in_position_by_symbol.get(symbol, 0)
+                to = await broker.submit_order(
+                    symbol=symbol,
+                    side=OrderSide.SELL,
+                    quantity=p0.quantity,
+                    price=mark_price,
+                )
+                stop_orders.append(to)
+                self._bars_in_position_by_symbol[symbol] = 0
                 self._push_feed(
-                    "signal",
+                    "time_stop",
                     {
-                        "action": signal.action.value,
-                        "strength": signal.strength.value,
-                        "price": str(signal.price),
-                        "reason": signal.reason,
-                        "strategy": signal.strategy,
+                        "symbol": symbol,
+                        "message": f"Time-stop {time_stop} bars → SELL {symbol}",
+                        "bars": bars_held,
+                    },
+                )
+                steps.append(f"Time-stop: saí após {time_stop} barras")
+            except Exception as exc:
+                logger.warning("time-stop failed: %s", exc)
+
+        if hasattr(broker, "check_stops"):
+            stop_orders = list(stop_orders) + list(
+                await broker.check_stops({symbol: mark_price})
+            )
+            if hasattr(broker, "sync_oco_positions"):
+                await broker.sync_oco_positions()
+            for so in stop_orders:
+                self._metrics["orders_filled"] = int(self._metrics["orders_filled"]) + 1
+                smeta = getattr(so, "metadata", None) or {}
+                reason = str(
+                    smeta.get("trigger")
+                    or smeta.get("stop_reason")
+                    or smeta.get("reason")
+                    or "SL/TP"
+                )
+                rpnl = smeta.get("realized_pnl")
+                if reason == "take_profit":
+                    self._metrics["tp_hits"] = int(self._metrics["tp_hits"]) + 1
+                    self._metrics["wins"] = int(self._metrics["wins"]) + 1
+                elif reason == "stop_loss":
+                    self._metrics["stop_hits"] = int(self._metrics["stop_hits"]) + 1
+                    self._metrics["losses"] = int(self._metrics["losses"]) + 1
+                elif rpnl is not None:
+                    try:
+                        pnl_d = Decimal(str(rpnl))
+                        if pnl_d >= 0:
+                            self._metrics["wins"] = int(self._metrics["wins"]) + 1
+                        else:
+                            self._metrics["losses"] = int(self._metrics["losses"]) + 1
+                    except Exception:
+                        pass
+                self._record_outcome(so.symbol, rpnl)
+                self._push_feed(
+                    "stop_exit",
+                    {
+                        "symbol": so.symbol,
+                        "side": getattr(so.side, "value", str(so.side)),
+                        "price": str(so.filled_price),
+                        "reason": reason,
+                        "pnl": str(rpnl) if rpnl is not None else None,
                     },
                 )
 
-                # Use WebSocket real-time price if available (more current than last close)
-                mark_price = (
-                    self._ws_mark_price if self._ws_mark_price is not None else candles[-1].close
+        # Refresh realized PnL / win rate snapshot
+        if hasattr(broker, "get_daily_pnl"):
+            try:
+                rp = await broker.get_daily_pnl()
+                self._metrics["realized_pnl"] = str(rp)
+                win_count = int(self._metrics.get("wins", 0))
+                loss_count = int(self._metrics.get("losses", 0))
+                tot = win_count + loss_count
+                self._metrics["win_rate_pct"] = (
+                    round(100.0 * win_count / tot, 1) if tot > 0 else None
                 )
-                self._last_status["last_mark_price"] = str(mark_price)
+            except Exception:
+                pass
 
-                positions = await broker.get_positions()
-                if hasattr(broker, "get_equity"):
-                    equity = await broker.get_equity({symbol: mark_price})
-                else:
-                    equity = await broker.get_balance()
-                balance = await broker.get_balance()
-                daily = (
-                    await broker.get_daily_pnl()
-                    if hasattr(broker, "get_daily_pnl")
-                    else Decimal("0")
+        order_info: dict[str, Any] | None = None
+        decision_info: dict[str, Any] | None = None
+
+        actionable = signal.action in (SignalAction.BUY, SignalAction.SELL)
+
+        final_decision = "HOLD"
+        final_summary = signal.reason
+
+        # Quality gate: minimum strength
+        if actionable and not self._strength_ok(signal.strength):
+            self._metrics["filtered_weak"] = int(self._metrics["filtered_weak"]) + 1
+            msg = (
+                f"Força {signal.strength.value} < mínimo "
+                f"{self._min_strength().value} — ignoro o trade"
+            )
+            steps.append(msg)
+            self._push_feed(
+                "filtered",
+                {
+                    "symbol": symbol,
+                    "reason": msg,
+                    "action": signal.action.value,
+                },
+            )
+            actionable = False
+            final_decision = "SKIP_WEAK"
+            final_summary = msg
+
+        # Anti-duplicate: same bar + action already traded
+        bar_key = None
+        if actionable:
+            bar_ts = (signal.metadata or {}).get(
+                "bar_open_time"
+            ) or ref_candle.open_time.isoformat()
+            bar_key = f"{symbol}:{signal.action.value}:{bar_ts}"
+            if bar_key in self._action_bar_keys or bar_key == self._last_action_bar_key:
+                self._metrics["duplicate_skips"] = int(self._metrics["duplicate_skips"]) + 1
+                msg = "Mesmo candle já operado — evito duplicar"
+                steps.append(msg)
+                self._push_feed(
+                    "skip_duplicate",
+                    {"symbol": symbol, "reason": msg, "key": bar_key},
                 )
+                actionable = False
+                final_decision = "SKIP_DUP"
+                final_summary = msg
 
-                # Unrealized on open positions
-                unreal = Decimal("0")
-                for p in positions:
-                    try:
-                        u = p.unrealized_pnl(mark_price if p.symbol == symbol else p.entry_price)
-                        if u is not None:
-                            unreal += Decimal(str(u))
-                    except Exception:
-                        with contextlib.suppress(Exception):
-                            unreal += (mark_price - p.entry_price) * p.quantity
-                self._metrics["unrealized_pnl"] = str(unreal)
+        if actionable:
+            steps.append("Sinal acionável — consultando risk manager…")
+            atr_p = atr_percent(
+                candles,
+                int(getattr(settings, "bot_atr_period", 14)),
+            )
+            decision = risk.evaluate(
+                signal,
+                candle=ref_candle,
+                equity=equity,
+                quote_balance=balance,
+                open_positions=positions,
+                daily_pnl=daily,
+                atr_percent=atr_p,
+            )
+            decision_info = decision.to_dict()
+            self._last_status["last_decision"] = decision_info
+            session.add(
+                RiskEventModel(
+                    symbol=signal.symbol,
+                    action=signal.action.value,
+                    approved=decision.approved,
+                    rule_violated=decision.rule_violated,
+                    reason=decision.reason,
+                    quantity=decision.quantity,
+                    payload=decision.to_dict(),
+                )
+            )
+            self._push_feed(
+                "risk",
+                {
+                    "symbol": symbol,
+                    "approved": decision.approved,
+                    "reason": decision.reason,
+                    "quantity": str(decision.quantity),
+                    "rule": decision.rule_violated,
+                },
+            )
+
+            if decision.approved and decision.quantity > 0:
+                side = (
+                    OrderSide.BUY if signal.action == SignalAction.BUY else OrderSide.SELL
+                )
+                notional = decision.quantity * mark_price
                 steps.append(
-                    f"Conta: livre={balance} {settings.paper_quote_asset} · "
-                    f"equity={equity} · posições abertas={len(positions)} · "
-                    f"PnL não realizado≈{unreal}"
+                    f"Risk OK · qty={decision.quantity} · "
+                    f"valor≈{notional} {settings.paper_quote_asset} · "
+                    f"SL={decision.stop_loss_price} TP={decision.take_profit_price}"
                 )
-
-                stop_orders = []
-                # Time-stop: count bars while holding this symbol
-                pos_here = [p for p in positions if p.symbol.upper() == symbol]
-                if pos_here:
-                    self._bars_in_position += 1
-                else:
-                    self._bars_in_position = 0
-                time_stop = int(getattr(settings, "bot_time_stop_bars", 0) or 0)
-                if (
-                    time_stop > 0
-                    and pos_here
-                    and self._bars_in_position >= time_stop
-                    and hasattr(broker, "submit_order")
-                ):
-                    try:
-                        p0 = pos_here[0]
-                        bars_held = self._bars_in_position
-                        to = await broker.submit_order(
-                            symbol=symbol,
-                            side=OrderSide.SELL,
-                            quantity=p0.quantity,
-                            price=mark_price,
-                        )
-                        stop_orders.append(to)
-                        self._bars_in_position = 0
-                        self._push_feed(
-                            "time_stop",
-                            {
-                                "message": f"Time-stop {time_stop} bars → SELL {symbol}",
-                                "bars": bars_held,
-                            },
-                        )
-                        steps.append(f"Time-stop: saí após {time_stop} barras")
-                    except Exception as exc:
-                        logger.warning("time-stop failed: %s", exc)
-
-                if hasattr(broker, "check_stops"):
-                    stop_orders = list(stop_orders) + list(
-                        await broker.check_stops({symbol: mark_price})
-                    )
-                    if hasattr(broker, "sync_oco_positions"):
-                        await broker.sync_oco_positions()
-                    for so in stop_orders:
-                        self._metrics["orders_filled"] = int(self._metrics["orders_filled"]) + 1
-                        meta = getattr(so, "metadata", None) or {}
-                        reason = str(
-                            meta.get("trigger")
-                            or meta.get("stop_reason")
-                            or meta.get("reason")
-                            or "SL/TP"
-                        )
-                        rpnl = meta.get("realized_pnl")
-                        if reason == "take_profit":
-                            self._metrics["tp_hits"] = int(self._metrics["tp_hits"]) + 1
-                            self._metrics["wins"] = int(self._metrics["wins"]) + 1
-                        elif reason == "stop_loss":
-                            self._metrics["stop_hits"] = int(self._metrics["stop_hits"]) + 1
-                            self._metrics["losses"] = int(self._metrics["losses"]) + 1
-                        elif rpnl is not None:
-                            try:
-                                pnl_d = Decimal(str(rpnl))
-                                if pnl_d >= 0:
-                                    self._metrics["wins"] = int(self._metrics["wins"]) + 1
-                                else:
-                                    self._metrics["losses"] = int(self._metrics["losses"]) + 1
-                            except Exception:
-                                pass
-                        self._push_feed(
-                            "stop_exit",
-                            {
-                                "side": getattr(so.side, "value", str(so.side)),
-                                "price": str(so.filled_price),
-                                "reason": reason,
-                                "pnl": str(rpnl) if rpnl is not None else None,
-                            },
-                        )
-
-                # Refresh realized PnL / win rate snapshot
-                if hasattr(broker, "get_daily_pnl"):
-                    try:
-                        rp = await broker.get_daily_pnl()
-                        self._metrics["realized_pnl"] = str(rp)
-                        win_count = int(self._metrics.get("wins", 0))
-                        loss_count = int(self._metrics.get("losses", 0))
-                        tot = win_count + loss_count
-                        self._metrics["win_rate_pct"] = (
-                            round(100.0 * win_count / tot, 1) if tot > 0 else None
-                        )
-                    except Exception:
-                        pass
-
-                order_info: dict[str, Any] | None = None
-                decision_info: dict[str, Any] | None = None
-
-                actionable = signal.action in (SignalAction.BUY, SignalAction.SELL)
-
-                final_decision = "HOLD"
-                final_summary = signal.reason
-
-                # Quality gate: minimum strength
-                if actionable and not self._strength_ok(signal.strength):
-                    self._metrics["filtered_weak"] = int(self._metrics["filtered_weak"]) + 1
-                    msg = (
-                        f"Força {signal.strength.value} < mínimo "
-                        f"{self._min_strength().value} — ignoro o trade"
-                    )
-                    steps.append(msg)
-                    self._push_feed(
-                        "filtered",
-                        {
-                            "reason": msg,
-                            "action": signal.action.value,
-                        },
-                    )
-                    actionable = False
-                    final_decision = "SKIP_WEAK"
-                    final_summary = msg
-
-                # Anti-duplicate: same bar + action already traded
-                bar_key = None
-                if actionable:
-                    bar_ts = (signal.metadata or {}).get(
-                        "bar_open_time"
-                    ) or ref_candle.open_time.isoformat()
-                    bar_key = f"{symbol}:{signal.action.value}:{bar_ts}"
-                    if bar_key == self._last_action_bar_key:
-                        self._metrics["duplicate_skips"] = int(self._metrics["duplicate_skips"]) + 1
-                        msg = "Mesmo candle já operado — evito duplicar"
-                        steps.append(msg)
-                        self._push_feed(
-                            "skip_duplicate",
-                            {"reason": msg, "key": bar_key},
-                        )
-                        actionable = False
-                        final_decision = "SKIP_DUP"
-                        final_summary = msg
-
-                if actionable:
-                    steps.append("Sinal acionável — consultando risk manager…")
-                    atr_p = atr_percent(
-                        candles,
-                        int(getattr(settings, "bot_atr_period", 14)),
-                    )
-                    decision = risk.evaluate(
-                        signal,
-                        candle=ref_candle,
-                        equity=equity,
-                        quote_balance=balance,
-                        open_positions=positions,
-                        daily_pnl=daily,
-                        atr_percent=atr_p,
-                    )
-                    decision_info = decision.to_dict()
-                    self._last_status["last_decision"] = decision_info
-                    session.add(
-                        RiskEventModel(
-                            symbol=signal.symbol,
-                            action=signal.action.value,
-                            approved=decision.approved,
-                            rule_violated=decision.rule_violated,
-                            reason=decision.reason,
-                            quantity=decision.quantity,
-                            payload=decision.to_dict(),
-                        )
-                    )
-                    self._push_feed(
-                        "risk",
-                        {
-                            "approved": decision.approved,
-                            "reason": decision.reason,
-                            "quantity": str(decision.quantity),
-                            "rule": decision.rule_violated,
-                        },
-                    )
-
-                    if decision.approved and decision.quantity > 0:
-                        side = (
-                            OrderSide.BUY if signal.action == SignalAction.BUY else OrderSide.SELL
-                        )
-                        notional = decision.quantity * mark_price
-                        steps.append(
-                            f"Risk OK · qty={decision.quantity} · "
-                            f"valor≈{notional} {settings.paper_quote_asset} · "
-                            f"SL={decision.stop_loss_price} TP={decision.take_profit_price}"
-                        )
-                        steps.append(f"Enviando ordem {side.value} MARKET na testnet/paper…")
-                        order = await broker.submit_order(
-                            symbol=symbol,
-                            side=side,
-                            quantity=decision.quantity,
-                            price=mark_price,
-                            stop_loss=decision.stop_loss_price,
-                            take_profit=decision.take_profit_price,
-                        )
-                        order_info = {
-                            **order.to_dict(),
-                            "risk": decision.to_dict(),
-                            "broker": broker.name,
-                        }
-                        self._last_status["last_order"] = order_info
-                        if order.status.value == "FILLED":
-                            self._metrics["orders_filled"] = int(self._metrics["orders_filled"]) + 1
-                            if bar_key:
-                                self._last_action_bar_key = bar_key
-                            ometa = getattr(order, "metadata", None) or {}
-                            spent = Decimal(str(ometa.get("quote_spent") or "0"))
-                            if spent <= 0 and order.filled_price and order.filled_quantity:
-                                spent = Decimal(str(order.filled_price)) * Decimal(
-                                    str(order.filled_quantity)
-                                )
-                            if side == OrderSide.BUY:
-                                self._total_buy_cost += spent
-                                self._last_purchase = {
-                                    "symbol": symbol,
-                                    "qty": str(order.filled_quantity),
-                                    "price": str(order.filled_price),
-                                    "valor": str(spent),
-                                    "quote": settings.paper_quote_asset,
-                                    "ts": datetime.now(UTC).isoformat(),
-                                    "sl": str(decision.stop_loss_price)
-                                    if decision.stop_loss_price
-                                    else None,
-                                    "tp": str(decision.take_profit_price)
-                                    if decision.take_profit_price
-                                    else None,
-                                }
-                                steps.append(
-                                    f"COMPRA executada: qty={order.filled_quantity} @ "
-                                    f"{order.filled_price} · valor={spent} "
-                                    f"{settings.paper_quote_asset}"
-                                )
-                                final_decision = "BUY"
-                                final_summary = (
-                                    f"Comprei {order.filled_quantity} {symbol} por "
-                                    f"{spent} {settings.paper_quote_asset}"
-                                )
-                            else:
-                                self._total_sell_proceeds += spent
-                                # Estimate realized vs last buy if same symbol
-                                pnl_est = None
-                                if (
-                                    self._last_purchase
-                                    and self._last_purchase.get("symbol") == symbol
-                                ):
-                                    try:
-                                        buy_v = Decimal(str(self._last_purchase["valor"]))
-                                        pnl_est = spent - buy_v
-                                    except Exception:
-                                        pnl_est = None
-                                self._last_sale = {
-                                    "symbol": symbol,
-                                    "qty": str(order.filled_quantity),
-                                    "price": str(order.filled_price),
-                                    "valor": str(spent),
-                                    "quote": settings.paper_quote_asset,
-                                    "pnl_est": str(pnl_est) if pnl_est is not None else None,
-                                    "ts": datetime.now(UTC).isoformat(),
-                                }
-                                steps.append(
-                                    f"VENDA executada: qty={order.filled_quantity} @ "
-                                    f"{order.filled_price} · valor={spent} "
-                                    f"{settings.paper_quote_asset}"
-                                    + (f" · PnL est.={pnl_est}" if pnl_est is not None else "")
-                                )
-                                final_decision = "SELL"
-                                final_summary = (
-                                    f"Vendi {order.filled_quantity} {symbol} por "
-                                    f"{spent} {settings.paper_quote_asset}"
-                                )
-
-                            self._metrics["total_buy_cost"] = str(self._total_buy_cost)
-                            self._metrics["total_sell_proceeds"] = str(self._total_sell_proceeds)
-                            self._push_feed(
-                                "fill",
-                                {
-                                    "side": side.value,
-                                    "qty": str(order.filled_quantity),
-                                    "price": str(order.filled_price),
-                                    "broker": broker.name,
-                                    "strength": signal.strength.value,
-                                    "valor": str(spent),
-                                    "quote_delta": ometa.get("quote_delta"),
-                                    "quote_free_after": ometa.get("quote_free_after"),
-                                    "quote_spent": ometa.get("quote_spent") or str(spent),
-                                    "reason": (
-                                        f"{side.value} · valor {spent} "
-                                        f"{settings.paper_quote_asset} · "
-                                        f"saldo {ometa.get('quote_free_before', '?')} → "
-                                        f"{ometa.get('quote_free_after', '?')}"
-                                    ),
-                                },
-                            )
-                            mode_emoji = (
-                                "🔴 LIVE"
-                                if settings.execution_mode == "live"
-                                else "🧪 TESTNET"
-                                if settings.is_testnet_mode
-                                else "📄 PAPER"
-                            )
-                            await self._notifier.send(
-                                f"{mode_emoji} {side.value} {symbol} @ {order.filled_price}\n"
-                                f"{signal.reason}"
-                            )
-                        else:
-                            self._metrics["orders_rejected"] = (
-                                int(self._metrics["orders_rejected"]) + 1
-                            )
-                            steps.append(f"Ordem rejeitada: {order.rejection_reason}")
-                            final_decision = "ORDER_REJECT"
-                            final_summary = str(order.rejection_reason or "order rejected")
-                            self._push_feed(
-                                "order_reject",
-                                {"reason": order.rejection_reason, "broker": broker.name},
-                            )
-                    else:
-                        self._metrics["risk_blocks"] = int(self._metrics["risk_blocks"]) + 1
-                        steps.append(
-                            f"Risk BLOQUEOU: {decision.reason} (regra={decision.rule_violated})"
-                        )
-                        final_decision = "RISK_BLOCK"
-                        final_summary = decision.reason
-                        order_info = {
-                            "rejected_by_risk": True,
-                            **decision.to_dict(),
-                        }
-                elif signal.action == SignalAction.HOLD:
-                    steps.append(f"Mantendo HOLD — {signal.reason}")
-                    final_decision = "HOLD"
-                    final_summary = signal.reason
-                    self._push_feed("hold", {"reason": signal.reason, "price": str(mark_price)})
-
-                # Refresh balances after possible trade
-                try:
-                    balance = await broker.get_balance()
-                    if hasattr(broker, "get_equity"):
-                        equity = await broker.get_equity({symbol: mark_price})
-                except Exception:
-                    pass
-
-                perf = self.performance_snapshot(
-                    quote_balance=Decimal(str(balance)),
-                    equity=Decimal(str(equity)),
-                    unrealized=unreal,
+                steps.append(f"Enviando ordem {side.value} MARKET ({strategy.name})…")
+                order = await broker.submit_order(
+                    symbol=symbol,
+                    side=side,
+                    quantity=decision.quantity,
+                    price=mark_price,
+                    stop_loss=decision.stop_loss_price,
+                    take_profit=decision.take_profit_price,
                 )
-                self._metrics["session_pnl"] = perf.get("pnl_sessao") or "0"
-                self._last_status["performance"] = perf
-                steps.append(
-                    f"Resumo: saldo inicial={perf.get('saldo_inicial')} · "
-                    f"atual={perf.get('saldo_atual')} · "
-                    f"compras={perf.get('valor_compras')} · "
-                    f"PnL sessão={perf.get('pnl_sessao')} ({perf.get('resultado')})"
-                )
-                self._think(steps, decision=final_decision, summary=final_summary)
-
-                await session.commit()
-                return {
-                    "ok": True,
-                    "signal": signal.to_dict(),
-                    "decision": decision_info,
-                    "order": order_info,
-                    "stop_orders": [o.to_dict() for o in stop_orders],
-                    "mark_price": str(mark_price),
-                    "balance": str(balance),
-                    "equity": str(equity),
+                order_info = {
+                    **order.to_dict(),
+                    "risk": decision.to_dict(),
                     "broker": broker.name,
-                    "execution_mode": settings.execution_mode,
-                    "strategy": strategy.params(),
-                    "thinking": self._current_thinking,
-                    "performance": perf,
-                    "last_error": None,
                 }
-        finally:
-            await exchange.close()
+                self._last_status["last_order"] = order_info
+                if order.status.value == "FILLED":
+                    self._metrics["orders_filled"] = int(self._metrics["orders_filled"]) + 1
+                    if bar_key:
+                        self._last_action_bar_key = bar_key
+                        self._action_bar_keys.add(bar_key)
+                        if len(self._action_bar_keys) > 500:
+                            self._action_bar_keys = set(
+                                list(self._action_bar_keys)[-500:]
+                            )
+                    ometa = getattr(order, "metadata", None) or {}
+                    spent = Decimal(str(ometa.get("quote_spent") or "0"))
+                    if spent <= 0 and order.filled_price and order.filled_quantity:
+                        spent = Decimal(str(order.filled_price)) * Decimal(
+                            str(order.filled_quantity)
+                        )
+                    if side == OrderSide.BUY:
+                        self._total_buy_cost += spent
+                        # Remember which strategy opened this position
+                        self._symbol_strategy[symbol] = strategy.name
+                        self._memory.note_symbol_strategy(symbol, strategy.name)
+                        self._last_purchase = {
+                            "symbol": symbol,
+                            "qty": str(order.filled_quantity),
+                            "price": str(order.filled_price),
+                            "valor": str(spent),
+                            "quote": settings.paper_quote_asset,
+                            "ts": datetime.now(UTC).isoformat(),
+                            "strategy": strategy.name,
+                            "sl": str(decision.stop_loss_price)
+                            if decision.stop_loss_price
+                            else None,
+                            "tp": str(decision.take_profit_price)
+                            if decision.take_profit_price
+                            else None,
+                        }
+                        steps.append(
+                            f"COMPRA executada: qty={order.filled_quantity} @ "
+                            f"{order.filled_price} · valor={spent} "
+                            f"{settings.paper_quote_asset}"
+                        )
+                        final_decision = "BUY"
+                        final_summary = (
+                            f"Comprei {order.filled_quantity} {symbol} por "
+                            f"{spent} {settings.paper_quote_asset}"
+                        )
+                    else:
+                        self._total_sell_proceeds += spent
+                        # Estimate realized vs last buy if same symbol
+                        pnl_est = None
+                        if (
+                            self._last_purchase
+                            and self._last_purchase.get("symbol") == symbol
+                        ):
+                            try:
+                                buy_v = Decimal(str(self._last_purchase["valor"]))
+                                pnl_est = spent - buy_v
+                            except Exception:
+                                pnl_est = None
+                        if pnl_est is not None:
+                            self._record_outcome(symbol, pnl_est)
+                        self._last_sale = {
+                            "symbol": symbol,
+                            "qty": str(order.filled_quantity),
+                            "price": str(order.filled_price),
+                            "valor": str(spent),
+                            "quote": settings.paper_quote_asset,
+                            "pnl_est": str(pnl_est) if pnl_est is not None else None,
+                            "ts": datetime.now(UTC).isoformat(),
+                        }
+                        steps.append(
+                            f"VENDA executada: qty={order.filled_quantity} @ "
+                            f"{order.filled_price} · valor={spent} "
+                            f"{settings.paper_quote_asset}"
+                            + (f" · PnL est.={pnl_est}" if pnl_est is not None else "")
+                        )
+                        final_decision = "SELL"
+                        final_summary = (
+                            f"Vendi {order.filled_quantity} {symbol} por "
+                            f"{spent} {settings.paper_quote_asset}"
+                        )
+
+                    self._metrics["total_buy_cost"] = str(self._total_buy_cost)
+                    self._metrics["total_sell_proceeds"] = str(self._total_sell_proceeds)
+                    self._push_feed(
+                        "fill",
+                        {
+                            "symbol": symbol,
+                            "side": side.value,
+                            "qty": str(order.filled_quantity),
+                            "price": str(order.filled_price),
+                            "broker": broker.name,
+                            "strength": signal.strength.value,
+                            "strategy": strategy.name,
+                            "valor": str(spent),
+                            "quote_delta": ometa.get("quote_delta"),
+                            "quote_free_after": ometa.get("quote_free_after"),
+                            "quote_spent": ometa.get("quote_spent") or str(spent),
+                            "reason": (
+                                f"{side.value} · valor {spent} "
+                                f"{settings.paper_quote_asset} · "
+                                f"saldo {ometa.get('quote_free_before', '?')} → "
+                                f"{ometa.get('quote_free_after', '?')}"
+                            ),
+                        },
+                    )
+                    mode_emoji = (
+                        "🔴 LIVE"
+                        if settings.execution_mode == "live"
+                        else "🧪 TESTNET"
+                        if settings.is_testnet_mode
+                        else "📄 PAPER"
+                    )
+                    await self._notifier.send(
+                        f"{mode_emoji} {side.value} {symbol} @ {order.filled_price}\n"
+                        f"{signal.reason}"
+                    )
+                else:
+                    self._metrics["orders_rejected"] = (
+                        int(self._metrics["orders_rejected"]) + 1
+                    )
+                    steps.append(f"Ordem rejeitada: {order.rejection_reason}")
+                    final_decision = "ORDER_REJECT"
+                    final_summary = str(order.rejection_reason or "order rejected")
+                    self._push_feed(
+                        "order_reject",
+                        {
+                            "symbol": symbol,
+                            "reason": order.rejection_reason,
+                            "broker": broker.name,
+                        },
+                    )
+            else:
+                self._metrics["risk_blocks"] = int(self._metrics["risk_blocks"]) + 1
+                steps.append(
+                    f"Risk BLOQUEOU: {decision.reason} (regra={decision.rule_violated})"
+                )
+                final_decision = "RISK_BLOCK"
+                final_summary = decision.reason
+                order_info = {
+                    "rejected_by_risk": True,
+                    **decision.to_dict(),
+                }
+        elif signal.action == SignalAction.HOLD:
+            steps.append(f"Mantendo HOLD — {signal.reason}")
+            final_decision = "HOLD"
+            final_summary = signal.reason
+            self._push_feed(
+                "hold",
+                {"symbol": symbol, "reason": signal.reason, "price": str(mark_price)},
+            )
+
+        # Refresh balances after possible trade
+        try:
+            balance = await broker.get_balance()
+            if hasattr(broker, "get_equity"):
+                equity = await broker.get_equity({symbol: mark_price})
+        except Exception:
+            pass
+
+        perf = self.performance_snapshot(
+            quote_balance=Decimal(str(balance)),
+            equity=Decimal(str(equity)),
+            unrealized=unreal,
+        )
+        self._metrics["session_pnl"] = perf.get("pnl_sessao") or "0"
+        self._last_status["performance"] = perf
+        steps.append(
+            f"Resumo: saldo inicial={perf.get('saldo_inicial')} · "
+            f"atual={perf.get('saldo_atual')} · "
+            f"compras={perf.get('valor_compras')} · "
+            f"PnL sessão={perf.get('pnl_sessao')} ({perf.get('resultado')})"
+        )
+        self._think(
+            steps,
+            decision=final_decision,
+            summary=final_summary,
+            symbol=symbol,
+        )
+
+        return {
+            "ok": True,
+            "symbol": symbol,
+            "signal": signal.to_dict(),
+            "decision": decision_info,
+            "order": order_info,
+            "stop_orders": [o.to_dict() for o in stop_orders],
+            "mark_price": str(mark_price),
+            "balance": str(balance),
+            "equity": str(equity),
+            "broker": broker.name,
+            "execution_mode": settings.execution_mode,
+            "strategy": strategy.params(),
+            "thinking": self._current_thinking,
+            "performance": perf,
+            "last_error": None,
+        }
 
 
 _loop: TradingLoop | None = None

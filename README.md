@@ -13,6 +13,7 @@ Plataforma de **trading algorítmico** para **Binance Spot** com três modos de 
 - Coleta de dados públicos (candles OHLCV)
 - Indicadores EMA (Decimal — sem float em valores financeiros)
 - Estratégia EMA Cross com filtros de qualidade (RSI, tendência, volume)
+- **Agente autônomo**: escolhe sozinho qual estratégia opera cada par e negocia uma watchlist multi-par
 - Backtesting **sem look-ahead bias** (sinal na barra N → execução na abertura N+1)
 - Sistema completo de gerenciamento de risco (10 regras)
 - RiskManager + Kill Switch
@@ -20,6 +21,29 @@ Plataforma de **trading algorítmico** para **Binance Spot** com três modos de 
 - Suporte a múltiplos pares (ranking de universo USDT)
 - Notificações Telegram
 - SQLite local / PostgreSQL opcional
+
+---
+
+## 🧠 Agente Autônomo
+
+Desde a v-autônoma o agente não é mais um robô de estratégia única — ele **decide sozinho**:
+
+| Capacidade | Como funciona |
+|------------|---------------|
+| **Seleção de estratégia** | A cada `AGENT_REVIEW_MINUTES`, roda backtests sem look-ahead de todos os candidatos (EMA Cross base + variantes, Donchian 55/20 e 20/8, Mean Reversion RSI) sobre as últimas `AGENT_BACKTEST_BARS` barras de cada par e adota a vencedora |
+| **Memória de performance** | PnL realizado live por (par, estratégia) persistido em `data/agent_memory.json` — estratégias que funcionam de verdade ganham bônus; as que sangram levam penalidade (limitado a ±10%) |
+| **Histerese anti-thrash** | Um desafiante só toma o lugar da estratégia incumbente se superar o score dela + `AGENT_SWITCH_MARGIN_PCT` pontos, com no mínimo `AGENT_MIN_TRADES` trades no backtest |
+| **Watchlist multi-par** | Opera os `AGENT_WATCHLIST_SIZE` melhores pares do universo simultaneamente (posições abertas sempre permanecem na watchlist) |
+| **Transparência** | `GET /api/agent/brain` mostra seleção por par, histórico de revisões e memória; `POST /api/agent/brain/review` força uma revisão |
+
+**A autonomia nunca ultrapassa o risco**: o cérebro apenas escolhe o gerador de sinal — toda ordem continua passando pelo RiskManager (10 regras), kill switch e portões de segurança (`TRADING_ENABLED`, triplo opt-in para live).
+
+```env
+AGENT_AUTONOMOUS=true          # falso = comportamento legado (EMA fixa)
+AGENT_REVIEW_MINUTES=240       # frequência da revisão por par
+AGENT_SWITCH_MARGIN_PCT=1.5    # margem para trocar de estratégia
+AGENT_WATCHLIST_SIZE=3         # pares operados simultaneamente
+```
 
 ---
 

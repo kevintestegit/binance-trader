@@ -137,6 +137,42 @@ async def agent_metrics(
     }
 
 
+@router.get("/brain")
+async def agent_brain(settings: SettingsDep) -> dict[str, object]:
+    """Autonomous brain state: per-symbol strategy selection + review log."""
+    loop = get_trading_loop()
+    st = loop.status()
+    return {
+        "ok": True,
+        "autonomous": bool(getattr(settings, "agent_autonomous", True)),
+        "watchlist": st.get("watchlist") or [],
+        "brain": st.get("brain") or {},
+        "memory": st.get("memory") or {},
+        "running": st.get("running"),
+        "note": (
+            "Selection only picks the signal generator — every order still "
+            "passes the RiskManager and kill-switch gates."
+        ),
+    }
+
+
+@router.post("/brain/review")
+async def agent_brain_review(
+    settings: SettingsDep,
+    symbols: str = Query(default=""),
+) -> dict[str, object]:
+    """Queue a forced strategy review (applied on the next agent iteration)."""
+    loop = get_trading_loop()
+    target = [s.strip().upper() for s in symbols.split(",") if s.strip()] or None
+    queued = loop.force_brain_review(target)
+    return {
+        "ok": True,
+        "queued_symbols": queued,
+        "autonomous": bool(getattr(settings, "agent_autonomous", True)),
+        "message": "Review queued — runs on the next iteration with fresh candles.",
+    }
+
+
 @router.get("/universe")
 async def agent_universe(
     settings: SettingsDep,

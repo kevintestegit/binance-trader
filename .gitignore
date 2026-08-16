@@ -58,6 +58,7 @@ coverage.xml
 
 # Data & databases
 data/*.db
+data/agent_memory.json
 data/*.db-*
 data/output/*
 !data/output/.gitkeep

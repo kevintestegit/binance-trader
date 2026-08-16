@@ -266,6 +266,70 @@ class Settings(BaseSettings):
         description="EMA separation threshold for chop filter.",
     )
 
+    # -------------------------------------------------------------------------
+    # Autonomous agent (strategy self-selection + multi-pair watchlist)
+    # -------------------------------------------------------------------------
+    agent_autonomous: bool = Field(
+        default=True,
+        description=(
+            "Agent picks which strategy trades each symbol via periodic "
+            "no-look-ahead backtests blended with live performance memory. "
+            "Risk gates always apply regardless."
+        ),
+    )
+    agent_review_minutes: int = Field(
+        default=240,
+        ge=5,
+        le=1440,
+        description="Minutes between strategy reviews per symbol.",
+    )
+    agent_switch_margin_pct: float = Field(
+        default=1.5,
+        ge=0.0,
+        le=50.0,
+        description=(
+            "Hysteresis: challenger must beat incumbent score by this many "
+            "percentage points to take over (avoids strategy thrash)."
+        ),
+    )
+    agent_min_bars_for_review: int = Field(
+        default=200,
+        ge=50,
+        le=2000,
+        description="Minimum closed bars before a strategy review can run.",
+    )
+    agent_backtest_bars: int = Field(
+        default=400,
+        ge=100,
+        le=1000,
+        description="Closed bars used by each candidate review backtest.",
+    )
+    agent_min_trades: int = Field(
+        default=3,
+        ge=1,
+        le=50,
+        description="Minimum backtest trades for a challenger to be eligible.",
+    )
+    agent_live_pnl_weight: float = Field(
+        default=0.3,
+        ge=0.0,
+        le=1.0,
+        description="Weight of clamped live realized PnL% blended into scores.",
+    )
+    agent_watchlist_size: int = Field(
+        default=3,
+        ge=1,
+        le=10,
+        description=(
+            "How many top eligible universe pairs the agent trades "
+            "simultaneously (1 = legacy single-symbol behavior)."
+        ),
+    )
+    agent_memory_path: str = Field(
+        default="data/agent_memory.json",
+        description="JSON file with the agent's live performance memory.",
+    )
+
     # Optional Telegram
     telegram_enabled: bool = False
     telegram_bot_token: str = ""
